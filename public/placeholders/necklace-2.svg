@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img">
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#FBF7EE"/><stop offset="1" stop-color="#EFE3C8"/></radialGradient>
+<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E4CF9F"/><stop offset=".5" stop-color="#C2A26A"/><stop offset="1" stop-color="#8A6A30"/></linearGradient>
+<radialGradient id="g" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".25" stop-color="#B03A48"/><stop offset="1" stop-color="#8A6A30"/></radialGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="800" height="1000" fill="url(#bg)"/>
+<circle cx="656" cy="140" r="190" fill="#E4CF9F" opacity=".18"/><circle cx="96" cy="900" r="240" fill="#C2A26A" opacity=".10"/>
+<g filter="url(#sh)"><path d="M170 250 C 250 760, 550 760, 630 250" fill="none" stroke="url(#m)" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 14"/>
+<path d="M170 250 C 250 760, 550 760, 630 250" fill="none" stroke="url(#m)" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+<line x1="400" y1="635" x2="400" y2="672" stroke="url(#m)" stroke-width="6"/><g><polygon points="400,679 456,735 400,791 344,735" fill="url(#g)" stroke="url(#m)" stroke-width="10.08"/><polygon points="400,704.2 430.8,735 400,765.8 369.2,735" fill="#fff" opacity=".18"/></g><circle cx="400" cy="672" r="9" fill="url(#m)"/><circle cx="397.3" cy="668.85" r="2.5200000000000005" fill="#fff" opacity=".45"/></g>
+</svg>

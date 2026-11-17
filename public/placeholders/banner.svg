@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 640" width="1920" height="640" role="img">
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#2B2925"/><stop offset="1" stop-color="#1A1917"/></radialGradient>
+<linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EBD9AE"/><stop offset=".5" stop-color="#CDB07B"/><stop offset="1" stop-color="#8A6A30"/></linearGradient>
+<radialGradient id="g" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset=".25" stop-color="#C94F5E"/><stop offset="1" stop-color="#8A6A30"/></radialGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="21"/><feOffset dy="17"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1920" height="640" fill="url(#bg)"/>
+<circle cx="1497.6000000000001" cy="128" r="217.60000000000002" fill="#EBD9AE" opacity=".16"/><circle cx="384" cy="544" r="256" fill="#CDB07B" opacity=".10"/>
+<g filter="url(#sh)"><ellipse cx="1190.4" cy="332.8" rx="192" ry="217.60000000000002" fill="none" stroke="url(#m)" stroke-width="19.2"/>
+<ellipse cx="1177.6000000000001" cy="332.8" rx="192" ry="217.60000000000002" fill="none" stroke="#fff" stroke-width="2" opacity=".35"/>
+<g><polygon points="1190.4,70.39999999999998 1235.2,115.19999999999999 1190.4,160 1145.6000000000001,115.19999999999999" fill="url(#g)" stroke="url(#m)" stroke-width="8.064"/><polygon points="1190.4,90.55999999999999 1215.0400000000002,115.19999999999999 1190.4,139.84 1165.76,115.19999999999999" fill="#fff" opacity=".18"/></g>
+<path d="M192 115.19999999999999 C 480 608, 864 608, 960 192" fill="none" stroke="url(#m)" stroke-width="5.12" opacity=".8"/>
+<circle cx="288" cy="473.6" r="11.52" fill="url(#m)"/><circle cx="284.544" cy="469.56800000000004" r="3.2256" fill="#fff" opacity=".45"/><circle cx="422.4" cy="448.86204081007264" r="11.52" fill="url(#m)"/><circle cx="418.94399999999996" cy="444.83004081007266" r="3.2256" fill="#fff" opacity=".45"/><circle cx="556.8000000000001" cy="435.75873036844314" r="11.52" fill="url(#m)"/><circle cx="553.344" cy="431.72673036844316" r="3.2256" fill="#fff" opacity=".45"/><circle cx="691.1999999999999" cy="440.45276032068324" r="11.52" fill="url(#m)"/><circle cx="687.7439999999999" cy="436.42076032068326" r="3.2256" fill="#fff" opacity=".45"/><circle cx="825.6000000000001" cy="460.73645503401326" r="11.52" fill="url(#m)"/><circle cx="822.1440000000001" cy="456.7044550340133" r="3.2256" fill="#fff" opacity=".45"/></g>
+</svg>
