@@ -9,16 +9,9 @@ export function splitBrand(name: string) {
 }
 
 export function Logo({ name, logoUrl, className }: { name: string; logoUrl?: string | null; className?: string }) {
-  const { main, sub } = splitBrand(name);
-  const long = main.length > 10;
   return (
     <Link href="/" aria-label={`${name} — home`} className={cn('inline-flex items-center gap-2', className)}>
-      {logoUrl ? <span className="relative block h-9 w-32"><Img src={logoUrl} alt={name} className="object-contain object-left" sizes="128px" priority /></span> : (
-        <span className="flex flex-col items-center leading-none">
-          <span className={cn('whitespace-nowrap font-serif font-medium uppercase text-ink', long ? 'text-[20px] tracking-[0.2em] md:text-[24px]' : 'text-[26px] tracking-[0.32em] md:text-[30px]')}>{main}</span>
-          {sub && <span className="mt-1 text-[8px] font-medium uppercase tracking-[0.5em] text-gold-600">{sub}</span>}
-        </span>
-      )}
+      <span className="relative block h-10 w-[150px] sm:h-12 sm:w-[180px] lg:h-[54px] lg:w-[220px]"><Img src={logoUrl || '/queen-jewellery-logo.svg'} alt={name} className="object-contain object-left" sizes="220px" priority /></span>
     </Link>
   );
 }

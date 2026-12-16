@@ -7,6 +7,7 @@ import { Header } from './Header';
 import { MobileBottomNav } from './MobileBottomNav';
 import { QuickView } from './QuickView';
 import { SearchOverlay } from './SearchOverlay';
+import { PromoPopup } from './PromoPopup';
 
 export function StoreChrome({ settings, categories, children }: { settings: StoreSettings; categories: Category[]; children: ReactNode }) {
   return (
@@ -22,6 +23,7 @@ export function StoreChrome({ settings, categories, children }: { settings: Stor
       <SearchOverlay categories={categories} />
       <CartDrawer settings={settings} />
       <QuickView />
+      <PromoPopup logoUrl={settings.logo_url} />
     </>
   );
 }

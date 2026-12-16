@@ -20,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { type: 'website', siteName: name, locale: 'en_IN' },
     twitter: { card: 'summary_large_image' },
     robots: { index: true, follow: true },
+    verification: { google: 'rTPxKniHzDyOzU2oF8Oia3yswoidCjwhwagv3Sw6a1g' },
   };
 }
 

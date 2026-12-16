@@ -6,7 +6,7 @@
 insert into public.store_settings (id, store_name, tagline, phone, email, whatsapp, instagram, address, gst_number, shipping_fee, free_shipping_above, announcement,
   about_html, return_policy, privacy_policy, terms, delivery_info)
 values (1, 'Queen Jewellery', 'Timeless jewellery, thoughtfully chosen for every moment.', '+91 80872 50378', null, '918087250378',
-  'https://www.instagram.com/queen.imitation', 'Shop no.6, S.T. Indrapastha Complex, St. Depot Rd, Nala Sopara, Lakshmiben Chedda Nagar, Nalasopara West, Vasai-Virar, Maharashtra 401203', '27FEOPP8924K1ZJ', 0, 0,
+  'https://www.instagram.com/QueenJewellery.in/', 'Shop no.6, S.T. Indrapastha Complex, St. Depot Rd, Nala Sopara, Lakshmiben Chedda Nagar, Nalasopara West, Vasai-Virar, Maharashtra 401203', '27FEOPP8924K1ZJ', 0, 0,
   'Free shipping on all orders  •  Easy 2-day returns',
   E'Queen began with a simple belief: jewellery should feel personal. Every piece in our collection is chosen for its craftsmanship, comfort and the stories it can hold.\n\nFrom everyday elegance to bridal heirlooms, we work with skilled artisans across India to bring you designs that sit between tradition and modern taste.\n\nEach order is quality-checked, wrapped in our signature packaging and delivered with care.',
   E'We accept returns within 2 days of delivery for unused jewellery in its original packaging with all tags intact.\n\nTo start a return, write to us with your order number. Once the piece reaches us and passes inspection, your refund is processed to the original payment method within 5–7 working days.\n\nCustomised and personalised pieces, and items marked "final sale", cannot be returned.',
@@ -139,8 +139,8 @@ insert into public.homepage_sections (key, label, title, subtitle, is_enabled, s
  ('promo_banner','Promotional banners', null, null, true, 8, jsonb_build_object('banners', jsonb_build_array(jsonb_build_object(
     'id','b1','enabled',true,'image_url','/placeholders/banner.svg','heading','YOUR NEXT SIGNATURE PIECE',
     'body','Find jewellery made to become part of your story.','cta_label','SHOP NOW','cta_href','/shop')))),
- ('instagram','Instagram gallery','AS SEEN ON YOU','Tag @queen.imitation to be featured.', true, 9, jsonb_build_object(
-    'handle','@queen.imitation','url','https://www.instagram.com/queen.imitation',
+ ('instagram','Instagram gallery','AS SEEN ON YOU','Tag @QueenJewellery.in to be featured.', true, 9, jsonb_build_object(
+    'handle','@QueenJewellery.in','url','https://www.instagram.com/QueenJewellery.in/',
     'images', jsonb_build_array(
       jsonb_build_object('url','/placeholders/insta-1.svg'),jsonb_build_object('url','/placeholders/insta-2.svg'),
       jsonb_build_object('url','/placeholders/insta-3.svg'),jsonb_build_object('url','/placeholders/insta-4.svg'),

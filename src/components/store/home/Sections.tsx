@@ -14,13 +14,13 @@ export async function CategoriesSection({ s }: { s: HomepageSection }) {
   const cats = await getCategories();
   if (!cats.length) return null;
   return (
-    <section className="container-x pt-16 md:pt-24" aria-label="Shop by category">
-      <Reveal><SectionHeading title={s.title || 'Shop by Category'} subtitle={s.subtitle} /></Reveal>
-      <Reveal>
-        <Carousel label="Categories">
+    <section className="w-full overflow-hidden" aria-label="Shop by category">
+      {(s.title || s.subtitle) && <div className="container-x pt-8 md:pt-10"><Reveal><SectionHeading title={s.title || 'Shop by Category'} subtitle={s.subtitle} /></Reveal></div>}
+      <div className="mt-0"><Reveal>
+        <Carousel label="Categories" className="!-mx-4 !gap-0 !px-0 md:!mx-0">
           {cats.map((c) => (
-            <Link key={c.id} href={`/category/${c.slug}`} className="group relative block w-[42vw] shrink-0 snap-start sm:w-[30vw] md:w-[22%] lg:w-[18.2%]">
-              <span className="relative block aspect-[3/4] overflow-hidden bg-ivory-200">
+            <Link key={c.id} href={`/category/${c.slug}`} className="group relative block w-[72vw] shrink-0 snap-start sm:w-[42vw] md:w-[28vw] lg:w-[20vw]">
+              <span className="relative block aspect-[4/5] overflow-hidden bg-ivory-200">
                 <Img src={c.image_url} alt={c.name} sizes="(min-width:1024px) 18vw, 42vw" className="transition-transform duration-[1100ms] ease-out group-hover:scale-110" />
                 <span className="absolute inset-0 bg-gradient-to-t from-ink/55 via-transparent to-transparent" />
                 <span className="absolute inset-x-0 bottom-0 flex items-end justify-between p-4 text-ivory">
@@ -31,7 +31,7 @@ export async function CategoriesSection({ s }: { s: HomepageSection }) {
             </Link>
           ))}
         </Carousel>
-      </Reveal>
+      </Reveal></div>
     </section>
   );
 }
@@ -112,7 +112,7 @@ export function PromoBanners({ s }: { s: HomepageSection }) {
   return (
     <>
       {banners.map((b) => (
-        <section key={b.id} className="relative isolate mt-20 flex min-h-[380px] items-center justify-center overflow-hidden bg-ink text-center md:mt-28 md:min-h-[460px]" aria-label={b.heading}>
+        <section key={b.id} className="relative isolate mt-0 flex min-h-[380px] items-center justify-center overflow-hidden bg-ink text-center md:min-h-[460px]" aria-label={b.heading}>
           <Img src={b.image_url} alt="" sizes="100vw" className="-z-10 opacity-70" />
           <div className="absolute inset-0 -z-10 bg-ink/45" />
           <Reveal className="container-x max-w-3xl py-16">
@@ -130,10 +130,11 @@ export function PromoBanners({ s }: { s: HomepageSection }) {
 export function InstagramSection({ s }: { s: HomepageSection }) {
   const images = ((s.content?.images ?? []) as { url: string }[]).filter((i) => i.url).slice(0, 8);
   if (!images.length) return null;
-  const url = (s.content?.url as string) || 'https://instagram.com';
+  const url = 'https://www.instagram.com/QueenJewellery.in/';
+  const subtitle = (s.subtitle ?? '').replace(/@queen\.imitation/gi, '@QueenJewellery.in');
   return (
     <section className="container-x pt-20 md:pt-28" aria-label="Instagram">
-      <Reveal><SectionHeading title={s.title || 'As seen on you'} subtitle={s.subtitle} /></Reveal>
+      <Reveal><SectionHeading title={s.title || 'As seen on you'} subtitle={subtitle} /></Reveal>
       <Reveal>
         <ul className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 md:gap-3 lg:grid-cols-8">
           {images.map((im, i) => (
@@ -147,7 +148,7 @@ export function InstagramSection({ s }: { s: HomepageSection }) {
         </ul>
       </Reveal>
       <div className="mt-10 text-center">
-        <a href={url} target="_blank" rel="noopener noreferrer" className="btn-outline"><Instagram size={16} strokeWidth={1.4} /> Follow us {s.content?.handle ? `· ${s.content.handle}` : ''}</a>
+        <a href={url} target="_blank" rel="noopener noreferrer" className="btn-outline"><Instagram size={16} strokeWidth={1.4} /> Follow us · @QueenJewellery.in</a>
       </div>
     </section>
   );

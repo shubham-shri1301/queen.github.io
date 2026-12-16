@@ -14,10 +14,11 @@ export function Footer({ settings, categories }: { settings: StoreSettings; cate
           <Logo name={settings.store_name} logoUrl={settings.logo_url} />
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-ink-500">{settings.tagline}</p>
           <div className="mt-6 flex gap-2">
-            {settings.instagram && <a href={settings.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="flex h-11 w-11 items-center justify-center border border-gold/40 text-ink transition hover:bg-ink hover:text-ivory"><Instagram size={18} strokeWidth={1.4} /></a>}
+            <a href="https://www.instagram.com/QueenJewellery.in/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @QueenJewellery.in" className="flex h-11 w-11 items-center justify-center border border-gold/40 text-ink transition hover:bg-ink hover:text-ivory"><Instagram size={18} strokeWidth={1.4} /></a>
             {wa && <a href={wa} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="flex h-11 w-11 items-center justify-center border border-gold/40 text-ink transition hover:bg-ink hover:text-ivory"><MessageCircle size={18} strokeWidth={1.4} /></a>}
             {settings.email && <a href={`mailto:${settings.email}`} aria-label="Email" className="flex h-11 w-11 items-center justify-center border border-gold/40 text-ink transition hover:bg-ink hover:text-ivory"><Mail size={18} strokeWidth={1.4} /></a>}
           </div>
+          <a href="https://www.instagram.com/QueenJewellery.in/" target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs text-ink-500 transition hover:text-gold-700">@QueenJewellery.in</a>
         </div>
         <nav aria-label="Shop links">
           <h2 className={h}>Shop</h2>

@@ -3,15 +3,15 @@ update public.store_settings set
   store_name = 'Queen Jewellery',
   phone      = '+91 80872 50378',
   whatsapp   = '918087250378',
-  instagram  = 'https://www.instagram.com/queen.imitation',
+  instagram  = 'https://www.instagram.com/QueenJewellery.in/',
   address    = 'Shop no.6, S.T. Indrapastha Complex, St. Depot Rd, Nala Sopara, Lakshmiben Chedda Nagar, Nalasopara West, Vasai-Virar, Maharashtra 401203',
   gst_number = '27FEOPP8924K1ZJ'
 where id = 1;
 
 -- Instagram section on the homepage
 update public.homepage_sections
-set content  = content || jsonb_build_object('handle', '@queen.imitation', 'url', 'https://www.instagram.com/queen.imitation'),
-    subtitle = 'Tag @queen.imitation to be featured.'
+set content  = content || jsonb_build_object('handle', '@QueenJewellery.in', 'url', 'https://www.instagram.com/QueenJewellery.in/'),
+    subtitle = 'Tag @QueenJewellery.in to be featured.'
 where key = 'instagram';
 
 -- New order numbers start with QN instead of AN (existing orders keep their numbers)

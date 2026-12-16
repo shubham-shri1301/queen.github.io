@@ -23,7 +23,7 @@ export function Hero({ c }: { c: C }) {
   }, []);
   const overlay = (c.overlay ?? 35) / 100;
   return (
-    <section aria-label="Featured" className="relative isolate flex h-[78svh] min-h-[520px] items-center justify-center overflow-hidden bg-ink text-center md:h-[88svh]">
+    <section aria-label="Featured" className="relative isolate flex min-h-[500px] h-[72svh] max-h-[900px] items-center justify-center overflow-hidden bg-ink text-center md:h-[82svh]">
       <div ref={media} className="absolute inset-0 -z-10 will-change-transform">
         {c.video_url ? (
           <video className="h-full w-full object-cover" src={c.video_url} poster={c.image_url || undefined} autoPlay muted loop playsInline preload="metadata" aria-hidden />
