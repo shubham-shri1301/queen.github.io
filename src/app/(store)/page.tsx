@@ -9,7 +9,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const sections = await getHomepageSections();
+  const sections = (await getHomepageSections()).sort((a, b) => {
+    const priority = (key: string) => key === 'hero' ? 0 : key === 'categories' ? 1 : 2;
+    return priority(a.key) - priority(b.key) || a.sort_order - b.sort_order;
+  });
   return (
     <>
       {sections.map((s) => {
