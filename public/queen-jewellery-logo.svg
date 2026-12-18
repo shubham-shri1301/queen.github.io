@@ -1,5 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 112" role="img" aria-label="Queen Jewellery">
   <rect width="420" height="112" fill="none"/>
-  <text x="16" y="66" fill="#24172B" font-family="Georgia,serif" font-size="54" letter-spacing="5">QUEEN</text>
-  <text x="21" y="94" fill="#B18A43" font-family="Arial,sans-serif" font-size="16" letter-spacing="11">JEWELLERY</text>
+  <g fill="none" stroke="#B18A43" stroke-width="3">
+    <path d="M16 31 27 42 38 20 50 39 62 20 73 42 85 31 78 66H23z"/>
+    <circle cx="50" cy="65" r="27"/>
+  </g>
+  <text x="50" y="74" text-anchor="middle" fill="#B18A43" font-family="Georgia,serif" font-size="31">Q</text>
+  <text x="104" y="66" fill="#24172B" font-family="Georgia,serif" font-size="54" letter-spacing="5">QUEEN</text>
+  <text x="109" y="94" fill="#B18A43" font-family="Arial,sans-serif" font-size="16" letter-spacing="11">JEWELLERY</text>
 </svg>

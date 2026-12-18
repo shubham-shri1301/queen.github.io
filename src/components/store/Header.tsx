@@ -57,7 +57,7 @@ export function Header({ settings, categories }: { settings: StoreSettings; cate
           <button type="button" className={icon} aria-label="Open menu" onClick={() => ui.setMenuOpen(true)}><Menu size={22} strokeWidth={1.4} /></button>
         </div>
         <div className={cn('shrink-0 transition-transform duration-300 max-lg:absolute max-lg:left-1/2 max-lg:-translate-x-1/2', compact && 'lg:origin-left lg:scale-90')}>
-          <Logo name={settings.store_name} logoUrl={settings.logo_url} />
+          <Logo name={settings.store_name} />
         </div>
         <nav aria-label="Primary" className="hidden min-w-0 items-center gap-4 px-3 lg:flex xl:gap-9">
           {NAV.map((n) => (

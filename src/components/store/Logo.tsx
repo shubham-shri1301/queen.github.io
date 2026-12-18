@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { Img } from '@/components/ui/Img';
 import { cn } from '@/lib/utils';
 
 /** Wordmark comes from Admin → Store settings → Store name. A trailing "Jewellery/Jewelry/Jewellers" becomes the small gold line. */
@@ -8,10 +7,12 @@ export function splitBrand(name: string) {
   return m && m[1] ? { main: m[1], sub: m[2] } : { main: name.trim(), sub: '' };
 }
 
-export function Logo({ name, logoUrl, className }: { name: string; logoUrl?: string | null; className?: string }) {
+export function Logo({ name, className }: { name: string; className?: string }) {
+  const brand = splitBrand(name);
   return (
-    <Link href="/" aria-label={`${name} — home`} className={cn('inline-flex items-center gap-2', className)}>
-      <span className="relative block h-10 w-[150px] sm:h-12 sm:w-[180px] lg:h-[54px] lg:w-[220px]"><Img src={logoUrl || '/queen-jewellery-logo.svg'} alt={name} className="object-contain object-left" sizes="220px" priority /></span>
+    <Link href="/" aria-label={`${name} — home`} className={cn('inline-flex flex-col items-start justify-center leading-none', className)}>
+      <span className="font-serif text-[26px] font-semibold uppercase tracking-[0.12em] text-ink sm:text-[30px] lg:text-[34px]">{brand.main}</span>
+      <span className="mt-0.5 text-[9px] uppercase tracking-[0.45em] text-gold-700 sm:text-[10px] lg:text-[11px]">{brand.sub || 'Jewellery'}</span>
     </Link>
   );
 }

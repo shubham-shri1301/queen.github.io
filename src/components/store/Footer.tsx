@@ -11,7 +11,7 @@ export function Footer({ settings, categories }: { settings: StoreSettings; cate
     <footer className="mt-24 border-t border-gold/40 bg-ivory-100 pb-24 lg:pb-0">
       <div className="container-x grid gap-12 py-16 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
         <div>
-          <Logo name={settings.store_name} logoUrl={settings.logo_url} />
+          <Logo name={settings.store_name} />
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-ink-500">{settings.tagline}</p>
           <div className="mt-6 flex gap-2">
             <a href="https://www.instagram.com/QueenJewellery.in/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @QueenJewellery.in" className="flex h-11 w-11 items-center justify-center border border-gold/40 text-ink transition hover:bg-ink hover:text-ivory"><Instagram size={18} strokeWidth={1.4} /></a>
