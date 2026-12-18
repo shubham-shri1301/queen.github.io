@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112">
-  <g fill="none" stroke="#B18A43" stroke-width="3">
-    <path d="M22 31 33 42 44 20 56 39 68 20 79 42 91 31 84 66H29z"/>
-    <circle cx="56" cy="65" r="27"/>
-  </g>
-  <text x="56" y="74" text-anchor="middle" fill="#B18A43" font-family="Georgia,serif" font-size="31">Q</text>
-</svg>
