@@ -499,8 +499,6 @@ begin
 
   insert into public.order_events (order_id, status, note) values (oid, 'pending', 'Order placed');
 
-  if auth.uid() is not null then delete from public.cart_items where user_id = auth.uid(); end if;
-
   return jsonb_build_object('id', oid, 'order_number', onum, 'total', total, 'payment_method', method,
                             'payment_provider', case when method = 'cod' then null else ps.provider end);
 end $$;

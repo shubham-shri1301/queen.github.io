@@ -15,6 +15,14 @@ const CHECKOUT_ERRORS: Record<CheckoutField, string> = {
   city: 'Enter your city', state: 'Select your state', pincode: 'Enter a valid 6-digit pincode',
 };
 
+function checkoutBusinessError(message: string): string | null {
+  if (/^Only \d+ left of .+$/.test(message) || /^.+ is no longer available$/.test(message)) return message;
+  if (/^(Your cart is empty|Invalid quantity|Online payment is not available yet|Pay on delivery is not available)$/.test(message)) return message;
+  if (/^Your account cannot place orders(?:\.|$)/.test(message)) return message;
+  if (/^(Coupon|Minimum order value)/i.test(message)) return message;
+  return null;
+}
+
 /** Customer: validate and create an order through the authenticated database function. */
 export async function createCheckoutOrder(input: CheckoutOrderInput): Promise<{ data?: { id: string; payment_method: string }; error?: string; field: CheckoutField | null }> {
   const phone = input.phone.trim().replace(/[\s-]/g, '').replace(/^\+91/, '').replace(/^0/, '');
@@ -43,14 +51,19 @@ export async function createCheckoutOrder(input: CheckoutOrderInput): Promise<{ 
     };
     const { data, error } = await supabase.rpc('create_order', { p: payload });
     if (error) {
-      const detail = (error as typeof error & { details?: string | null }).details ?? '';
+      const pgError = error as typeof error & { details?: string | null; hint?: string | null };
+      console.error('[checkout] create_order failed', {
+        code: pgError.code || 'unknown',
+        message: pgError.message,
+        details: pgError.details ?? null,
+        hint: pgError.hint ?? null,
+      });
+      const detail = pgError.details ?? '';
       const key = detail.match(/(?:^|\s)field:(name|phone|line1|city|state|pincode)/)?.[1] as CheckoutField | undefined;
       if (key) {
-        console.error('[checkout] validation failed:', key);
         return { error: CHECKOUT_ERRORS[key], field: key };
       }
-      console.error('[checkout] create_order failed');
-      return { error: error.message, field: null };
+      return { error: checkoutBusinessError(pgError.message) || `We could not create your order (code ${pgError.code || 'unknown'}). Please try again.`, field: null };
     }
     if (!data || typeof data !== 'object' || !('id' in data)) {
       console.error('[checkout] create_order failed');

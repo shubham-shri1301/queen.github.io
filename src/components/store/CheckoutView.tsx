@@ -114,7 +114,6 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
       return;
     }
     const order = result.data!;
-    cart.clear(); coupon.remove();
     notifyOrderPlaced(order.id).catch(() => undefined);
     if (method !== 'cod') {
       let r: Awaited<ReturnType<typeof startOnlinePayment>>;
@@ -122,12 +121,12 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
         r = await startOnlinePayment(order.id);
       } catch {
         setBusy(false);
-        setServerError('Your order was created, but we could not start the payment. Please try again.');
+        setServerError('Payment did not complete. Your cart is saved, please try again.');
         return;
       }
       if (!r.ok || !r.session) {
         setBusy(false);
-        setServerError(r.error || 'We could not start the payment. Your order was created; please try again.');
+        setServerError(`${r.error || 'Payment could not start.'} Payment did not complete. Your cart is saved, please try again.`);
         return;
       }
       try {
@@ -137,7 +136,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
         const reason = error instanceof Error ? error.message : 'Unknown error';
         await logPaymentLaunchFailure(order.id, reason.startsWith('Could not load') ? 'sdk-load' : 'checkout', reason);
         setBusy(false);
-        setServerError(`Payment could not open: ${reason}. Your order is saved, you can pay again from My Orders.`);
+        setServerError(`Payment could not open: ${reason}. Payment did not complete. Your cart is saved, please try again.`);
         return;
       }
     }

@@ -26,7 +26,7 @@ export class CashfreeApiError extends Error {
 }
 
 function headers(c: PaymentConfig) {
-  if (!c.publicKey || !c.secretKey) throw new Error('Cashfree App ID / Secret Key are not saved yet (Admin → Payment settings).');
+  if (!c.publicKey || !c.secretKey) throw new Error('Online payment is not configured. Add the Cashfree App ID and Secret Key in Admin → Payment settings.');
   return { 'x-client-id': c.publicKey, 'x-client-secret': c.secretKey, 'x-api-version': API_VERSION, 'Content-Type': 'application/json' };
 }
 

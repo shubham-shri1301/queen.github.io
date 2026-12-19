@@ -71,7 +71,6 @@ begin
   end loop;
   if coalesce(p->>'coupon_code','') <> '' then update public.coupons set used_count = used_count + 1 where upper(code) = upper(trim(p->>'coupon_code')); end if;
   insert into public.order_events (order_id, status, note) values (oid, 'pending', 'Order placed');
-  delete from public.cart_items where user_id = auth.uid();
   return jsonb_build_object('id', oid, 'order_number', onum, 'total', total, 'payment_method', method,
                             'payment_provider', case when method = 'cod' then null else ps.provider end);
 end $$;

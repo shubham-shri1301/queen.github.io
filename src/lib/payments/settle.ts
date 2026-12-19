@@ -17,7 +17,7 @@ export async function loadConfig(): Promise<{ provider: string; enabled: boolean
 /** Idempotently reconcile an online order with the gateway. Safe to call from the webhook and the return page. */
 export async function settleOrder(orderId: string): Promise<'paid' | 'failed' | 'pending' | 'none'> {
   const db = createAdminClient();
-  const { data: o } = await db.from('orders').select('id,status,total,payment_method,payment_status,payment_provider').eq('id', orderId).maybeSingle();
+  const { data: o } = await db.from('orders').select('id,user_id,status,total,payment_method,payment_status,payment_provider').eq('id', orderId).maybeSingle();
   if (!o || o.payment_method === 'cod') return 'none';
   if (o.payment_status === 'paid') return 'paid';
   const { provider: pid, config } = await loadConfig();
@@ -31,7 +31,10 @@ export async function settleOrder(orderId: string): Promise<'paid' | 'failed' | 
     }
     const { data: upd } = await db.from('orders').update({ payment_status: 'paid', payment_reference: r.reference ?? null, ...(o.status === 'pending' ? { status: 'confirmed' } : {}) })
       .eq('id', orderId).neq('payment_status', 'paid').select('id');
-    if (upd?.length) await db.from('order_events').insert({ order_id: orderId, status: o.status === 'pending' ? 'confirmed' : o.status, note: `Online payment received${r.reference ? ` (ref ${r.reference})` : ''}` });
+    if (upd?.length) {
+      await db.from('order_events').insert({ order_id: orderId, status: o.status === 'pending' ? 'confirmed' : o.status, note: `Online payment received${r.reference ? ` (ref ${r.reference})` : ''}` });
+      await db.from('cart_items').delete().eq('user_id', o.user_id);
+    }
     return 'paid';
   }
   if (r.status === 'failed' && o.payment_status === 'pending') await db.from('orders').update({ payment_status: 'failed' }).eq('id', orderId).eq('payment_status', 'pending');
