@@ -26,7 +26,7 @@ export const cashfree: PaymentProvider = {
   label: 'Cashfree',
 
   async createSession(order: PaymentOrder, c) {
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
+    const siteUrl = (order.siteUrl || process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
     const digits = order.customer.phone.replace(/\D/g, '').slice(-10);
     const meta: Record<string, string> = {};
     if (siteUrl) meta.return_url = `${siteUrl}/order-confirmation/${order.id}`;

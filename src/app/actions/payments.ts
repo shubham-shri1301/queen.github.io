@@ -3,6 +3,21 @@ import { type PaymentSession, getProvider } from '@/lib/payments';
 import { loadConfig, settleOrder } from '@/lib/payments/settle';
 import { hasServiceRole } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
+import { headers } from 'next/headers';
+
+async function checkoutSiteUrl() {
+  const h = await headers();
+  const configured = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
+  let configuredHost = '';
+  try { configuredHost = configured ? new URL(configured).hostname : ''; } catch { /* Ignore an invalid configured origin and use the request host. */ }
+  const requestHost = (h.get('x-forwarded-host') || h.get('host') || '').split(',')[0].trim();
+  const requestProtocol = (h.get('x-forwarded-proto') || (requestHost.includes('localhost') ? 'http' : 'https')).split(',')[0].trim();
+  const isPreviewHost = (host: string) => host.endsWith('.vercel.app') && host !== 'queen-jewellery.vercel.app';
+  const configuredIsLocalInProduction = process.env.NODE_ENV === 'production' && ['localhost', '127.0.0.1'].includes(configuredHost);
+  if (configured && configuredHost && !configuredIsLocalInProduction && !isPreviewHost(configuredHost)) return configured;
+  if (requestHost && !isPreviewHost(requestHost)) return `${requestProtocol}://${requestHost}`;
+  return 'https://queen-jewellery.vercel.app';
+}
 
 /** Starts (or retries) an online payment for an already-created order using whichever provider the admin configured. */
 export async function startOnlinePayment(orderId: string): Promise<{ ok: boolean; session?: PaymentSession; error?: string }> {
@@ -21,7 +36,7 @@ export async function startOnlinePayment(orderId: string): Promise<{ ok: boolean
     const provider = getProvider(pid);
     if (!enabled || !provider) return { ok: false, error: 'Online payment is not available right now.' };
     const session = await provider.createSession(
-      { id: o.id, order_number: o.order_number, total: Number(o.total), currency: 'INR', customer: { name: o.customer_name, email: o.email, phone: o.phone } }, config);
+      { id: o.id, order_number: o.order_number, total: Number(o.total), currency: 'INR', siteUrl: await checkoutSiteUrl(), customer: { name: o.customer_name, email: o.email, phone: o.phone } }, config);
     return { ok: true, session };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : 'Could not start payment' };

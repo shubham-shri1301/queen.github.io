@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { CheckCircle2 } from 'lucide-react';
 import { PaymentStatus } from '@/components/store/PaymentStatus';
 import { Img } from '@/components/ui/Img';
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Order confirmed', robots: { index: f
 export default async function Confirmation({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getUser();
-  if (!user) notFound();
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/order-confirmation/${id}`)}`);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
   const { data } = await supabase.rpc('get_order_public', { p_id: id });

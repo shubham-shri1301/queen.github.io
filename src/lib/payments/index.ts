@@ -10,7 +10,7 @@
 //  choose it in Admin → Payment Settings. Checkout and the order tables need NO changes.
 // ════════════════════════════════════════════════════════════════════
 
-export type PaymentOrder = { id: string; order_number: string; total: number; currency: string; customer: { name: string; email: string; phone: string } };
+export type PaymentOrder = { id: string; order_number: string; total: number; currency: string; siteUrl?: string; customer: { name: string; email: string; phone: string } };
 
 export type PaymentConfig = {
   mode: 'test' | 'live';
