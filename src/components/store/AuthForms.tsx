@@ -47,7 +47,6 @@ function GoogleButton({ next }: { next: string }) {
 function LoginInner() {
   const router = useRouter();
   const next = safeNext(useSearchParams().get('next'));
-  const message = useSearchParams().get('message');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -63,7 +62,6 @@ function LoginInner() {
   };
   return (
     <Shell title="Sign in" subtitle="Welcome back." footer={<>New here? <Link href={`/register${next !== '/account' ? `?next=${encodeURIComponent(next)}` : ''}`} className="text-ink underline">Create an account</Link></>}>
-      {message && <Alert tone="error">{message}</Alert>}
       <GoogleButton next={next} />
       <form onSubmit={submit} noValidate className="space-y-4">
         {err && <Alert tone="error">{err}</Alert>}
@@ -96,10 +94,10 @@ function RegisterInner() {
     if (error) return setErr(errMsg(error));
     if (data.session) { router.replace(next); router.refresh(); } else setSent(true);
   };
-  if (sent) return <Shell title="Check your email"><Alert tone="ok">We sent a confirmation link to <b>{f.email}</b>. Open it to activate your account, then sign in.</Alert><Link href="/login" className="btn-primary w-full">Go to sign in</Link></Shell>;
+  if (sent) return <Shell title="Check your email"><Alert tone="ok">We sent a confirmation link to <b>{f.email}</b>. Open it to activate your account, then sign in.</Alert><Link href={`/login${next !== '/account' ? `?next=${encodeURIComponent(next)}` : ''}`} className="btn-primary w-full">Go to sign in</Link></Shell>;
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   return (
-    <Shell title="Create account" subtitle="Save your wishlist, addresses and track orders." footer={<>Already registered? <Link href="/login" className="text-ink underline">Sign in</Link></>}>
+    <Shell title="Create account" subtitle="Save your wishlist, addresses and track orders." footer={<>Already have an account? <Link href={`/login${next !== '/account' ? `?next=${encodeURIComponent(next)}` : ''}`} className="text-ink underline">Sign in</Link></>}>
       <GoogleButton next={next} />
       <form onSubmit={submit} noValidate className="space-y-4">
         {err && <Alert tone="error">{err}</Alert>}
