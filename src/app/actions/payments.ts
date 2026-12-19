@@ -36,11 +36,11 @@ export async function startOnlinePayment(orderId: string): Promise<{ ok: boolean
   }
   if (!user) { console.error('[checkout] payment authorization failed'); return { ok: false, error: 'Please log in to place your order.' }; }
   if (!hasServiceRole()) { console.error('[checkout] cashfree session failed: payment service unavailable'); return { ok: false, error: 'Online payment is not fully set up yet. Please choose Pay on delivery or contact us.' }; }
-  const { data, error: orderLookupError } = await supabase.rpc('get_order_public', { p_id: orderId });
+  const { data: o, error: orderLookupError } = await supabase.from('orders')
+    .select('id, order_number, total, customer_name, email, phone, payment_method, payment_status')
+    .eq('id', orderId).eq('user_id', user.id).maybeSingle();
   if (orderLookupError) { console.error('[checkout] payment order lookup failed'); return { ok: false, error: 'We could not load your order for payment. Please try again.' }; }
-  const o = (data as { order?: { id: string; user_id: string; order_number: string; total: number; customer_name: string; email: string; phone: string; payment_method: string; payment_status: string } } | null)?.order;
-  if (!o) { console.error('[checkout] payment order lookup failed'); return { ok: false, error: 'We could not load your order for payment. Please try again.' }; }
-  if (o.user_id !== user.id) { console.error('[checkout] payment order authorization failed'); return { ok: false, error: 'Order not found' }; }
+  if (!o) { console.error('[checkout] payment order lookup failed'); return { ok: false, error: 'Order not found' }; }
   if (o.payment_method === 'cod') { console.error('[checkout] payment session requested for pay-on-delivery order'); return { ok: false, error: 'This order is pay-on-delivery.' }; }
   if (o.payment_status === 'paid') { console.error('[checkout] payment session requested for an already-paid order'); return { ok: false, error: 'This order is already paid.' }; }
   let providerId = '';
@@ -81,9 +81,8 @@ export async function logPaymentLaunchFailure(orderId: string, step: 'sdk-load' 
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const { data } = await supabase.rpc('get_order_public', { p_id: orderId });
-    const order = (data as { order?: { user_id: string } } | null)?.order;
-    if (order?.user_id === user.id) {
+    const { data: order } = await supabase.from('orders').select('id').eq('id', orderId).eq('user_id', user.id).maybeSingle();
+    if (order) {
       const safeReason = reason?.replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[redacted]').replace(/[\r\n]/g, ' ').slice(0, 300);
       console.error('[checkout] cashfree checkout launch failed', { step, reason: safeReason || 'Unknown error' });
     }

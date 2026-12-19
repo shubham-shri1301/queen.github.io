@@ -5,7 +5,7 @@ import { type PaymentConfig, type PaymentProvider, type PaymentOrder } from './i
 // Docs: https://www.cashfree.com/docs/api-reference/payments/previous/v2023-08-01/orders/create
 //   test mode → https://sandbox.cashfree.com/pg   live mode → https://api.cashfree.com/pg
 // "Public key" in Admin → Payments = Cashfree App ID (x-client-id); "Secret key" = Cashfree Secret Key (x-client-secret).
-const API_VERSION = '2025-01-01';
+const API_VERSION = '2023-08-01';
 const base = (mode: string) => {
   const expectedHost = mode === 'live' ? 'api.cashfree.com' : 'sandbox.cashfree.com';
   const configuredBase = process.env.CASHFREE_API_BASE;
