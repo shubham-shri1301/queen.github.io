@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { Lock, ShoppingBag, Tag } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { notifyOrderPlaced } from '@/app/actions/orders';
+import { createCheckoutOrder, notifyOrderPlaced } from '@/app/actions/orders';
 import { startOnlinePayment } from '@/app/actions/payments';
 import { launchPayment } from '@/lib/payments/launch';
 import { useAuth, useCart } from '@/components/providers/StoreProvider';
@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/ui/States';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { createClient } from '@/lib/supabase/client';
 import type { Address, PaymentSettings } from '@/lib/types';
-import { INDIAN_STATES, errMsg, formatPrice, validators } from '@/lib/utils';
+import { INDIAN_STATES, formatPrice } from '@/lib/utils';
 import { shippingFor, useCoupon } from './useCoupon';
 
 type F = { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string; notes: string };
@@ -49,7 +49,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
 
   useEffect(() => {
     if (!user) return;
-    setF((cur) => ({ ...cur, name: cur.name || (user.user_metadata?.full_name as string) || '', phone: cur.phone || (user.user_metadata?.phone as string) || '' }));
+    setF((cur) => ({ ...cur, name: cur.name || (user.user_metadata?.full_name as string) || (user.user_metadata?.name as string) || '', phone: cur.phone || (user.user_metadata?.phone as string) || '' }));
     supabase.from('profiles').select('full_name, phone').eq('id', user.id).maybeSingle().then(({ data }) => {
       if (data) setF((cur) => ({ ...cur, name: cur.name || data.full_name || '', phone: cur.phone || data.phone || '' }));
     });
@@ -86,32 +86,27 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
 
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
+    if (busy) return;
     setServerError('');
     if (!user) { router.push('/register?next=%2Fcheckout'); return; }
     if (!validate()) { document.querySelector('[data-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     setBusy(true);
-    const clean = (value: string) => value.trim();
-    const { data, error } = await supabase.rpc('create_order', { p: {
-      name: clean(f.name), phone: normalizedPhone(f.phone), address_line1: clean(f.line1), address_line2: clean(f.line2), city: clean(f.city), state: clean(f.state), pincode: clean(f.pincode),
-      coupon_code: coupon.code ?? '', payment_method: method === 'cod' ? 'cod' : pay?.provider ?? 'online', notes: clean(f.notes),
+    const result = await createCheckoutOrder({
+      name: f.name, phone: f.phone, address_line1: f.line1, address_line2: f.line2, city: f.city, state: f.state, pincode: f.pincode,
+      coupon_code: coupon.code ?? '', payment_method: method === 'cod' ? 'cod' : pay?.provider ?? 'online', notes: f.notes,
       items: cart.lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity })),
-    } });
-    if (error) {
+    });
+    if (result.error) {
       setBusy(false);
-      const detail = (error as typeof error & { details?: string | null }).details ?? '';
-      const fieldKey = detail.match(/(?:^|\s)field:([a-z]+)/)?.[1] as CheckoutErrorKey | undefined;
-      const labels: Partial<Record<CheckoutErrorKey, string>> = {
-        name: 'Enter your full name', phone: 'Enter a valid 10-digit mobile number', line1: 'Enter your address',
-        city: 'Enter your city', state: 'Select your state', pincode: 'Enter a valid 6-digit pincode',
-      };
-      if (fieldKey && labels[fieldKey]) {
-        setErrors((current) => ({ ...current, [fieldKey]: labels[fieldKey] }));
-        requestAnimationFrame(() => document.querySelector(`[data-invalid="true"][data-field="${fieldKey}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+      if (result.field) {
+        const key = result.field;
+        setErrors((current) => ({ ...current, [key]: result.error }));
+        requestAnimationFrame(() => document.querySelector(`[data-invalid="true"][data-field="${key}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
         setServerError('');
-      } else setServerError(errMsg(error));
+      } else setServerError(result.error);
       return;
     }
-    const order = data as { id: string; payment_method: string };
+    const order = result.data!;
     cart.clear(); coupon.remove();
     notifyOrderPlaced(order.id).catch(() => undefined);
     if (method !== 'cod') {
@@ -127,7 +122,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
   const field = ({ k, label, type = 'text', auto, inputMode, className = '' }: { k: keyof F; label: string; type?: string; auto?: string; inputMode?: 'numeric' | 'tel' | 'email'; className?: string }) => (
     <div className={className}>
       <label className="field-label" htmlFor={`co-${k}`}>{label}</label>
-      <input id={`co-${k}`} type={type} autoComplete={auto} inputMode={inputMode} value={f[k]} onChange={set(k)} className="field" aria-invalid={!!errors[k]} data-invalid={!!errors[k]} data-field={k} />
+      <input id={`co-${k}`} type={type} autoComplete={auto} inputMode={inputMode} value={f[k]} onChange={set(k)} className={`field ${errors[k] ? 'border-danger' : ''}`} aria-invalid={!!errors[k]} data-invalid={!!errors[k]} data-field={k} />
       {errors[k] && <p className="field-error" role="alert">{errors[k]}</p>}
     </div>
   );
@@ -166,7 +161,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
               {field({ k: 'city', label: 'City', auto: 'address-level2' })}
               <div>
                 <label className="field-label" htmlFor="co-state">State</label>
-                <select id="co-state" value={f.state} onChange={set('state')} className="field" autoComplete="address-level1" aria-invalid={!!errors.state} data-invalid={!!errors.state} data-field="state">
+                <select id="co-state" value={f.state} onChange={set('state')} className={`field ${errors.state ? 'border-danger' : ''}`} autoComplete="address-level1" aria-invalid={!!errors.state} data-invalid={!!errors.state} data-field="state">
                   <option value="">Select state</option>{INDIAN_STATES.map((s) => <option key={s}>{s}</option>)}
                 </select>
                 {errors.state && <p className="field-error" role="alert">{errors.state}</p>}
@@ -226,7 +221,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
           </dl>
           {serverError && <p role="alert" className="mt-4 border border-danger/30 bg-danger/5 p-3 text-sm text-danger">{serverError}</p>}
           {hasOut && <p role="alert" className="mt-4 text-sm text-danger">Remove out-of-stock items from your cart to continue.</p>}
-          <button className="btn-primary mt-5 w-full" disabled={busy || hasOut || !pay || (!pay.cod_enabled && !onlineOn)}>{busy ? 'Placing order…' : <><Lock size={14} /> Place order · {formatPrice(total)}</>}</button>
+          <button className="btn-primary mt-5 w-full" type="submit">{busy ? 'Placing order…' : <><Lock size={14} /> Place order · {formatPrice(total)}</>}</button>
           <p className="mt-3 flex items-center justify-center gap-2 text-center text-[11px] text-ink-400"><ShoppingBag size={12} /> Prices are confirmed securely when you place the order.</p>
         </aside>
       </form>

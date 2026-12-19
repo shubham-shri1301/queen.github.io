@@ -5,6 +5,55 @@ import { createClient, getAdminRole } from '@/lib/supabase/server';
 import { ORDER_STATUSES, type OrderStatus } from '@/lib/types';
 import { formatPrice, ORDER_STATUS_LABEL } from '@/lib/utils';
 
+type CheckoutOrderInput = {
+  name: string; phone: string; address_line1: string; address_line2?: string; city: string; state: string; pincode: string;
+  coupon_code?: string; payment_method: string; notes?: string; items: { product_id: string; quantity: number }[];
+};
+type CheckoutField = 'name' | 'phone' | 'line1' | 'city' | 'state' | 'pincode';
+const CHECKOUT_ERRORS: Record<CheckoutField, string> = {
+  name: 'Enter your full name', phone: 'Enter a valid 10-digit mobile number', line1: 'Enter your address',
+  city: 'Enter your city', state: 'Select your state', pincode: 'Enter a valid 6-digit pincode',
+};
+
+/** Customer: validate and create an order through the authenticated database function. */
+export async function createCheckoutOrder(input: CheckoutOrderInput): Promise<{ data?: { id: string; payment_method: string }; error?: string; field: CheckoutField | null }> {
+  const phone = input.phone.trim().replace(/[\s-]/g, '').replace(/^\+91/, '').replace(/^0/, '');
+  const values: Record<CheckoutField, string> = {
+    name: input.name.trim(), phone, line1: input.address_line1.trim(), city: input.city.trim(), state: input.state.trim(), pincode: input.pincode.trim(),
+  };
+  let field: CheckoutField | null = null;
+  for (const key of Object.keys(CHECKOUT_ERRORS) as CheckoutField[]) {
+    const valid = key === 'phone' ? /^\d{10}$/.test(values.phone)
+      : key === 'pincode' ? /^\d{6}$/.test(values.pincode)
+        : values[key].length > 0;
+    if (!valid) { field = key; break; }
+  }
+  if (field) {
+    console.error('[checkout] validation failed:', field);
+    return { error: CHECKOUT_ERRORS[field], field };
+  }
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: 'Please log in to place your order.', field: null };
+  const payload = {
+    ...input, name: values.name, phone: values.phone, address_line1: values.line1, address_line2: input.address_line2?.trim() ?? '',
+    city: values.city, state: values.state, pincode: values.pincode, coupon_code: input.coupon_code?.trim() ?? '', notes: input.notes?.trim() ?? '',
+  };
+  const { data, error } = await supabase.rpc('create_order', { p: payload });
+  if (error) {
+    const detail = (error as typeof error & { details?: string | null }).details ?? '';
+    const key = detail.match(/(?:^|\s)field:(name|phone|line1|city|state|pincode)/)?.[1] as CheckoutField | undefined;
+    if (key) {
+      console.error('[checkout] validation failed:', key);
+      return { error: CHECKOUT_ERRORS[key], field: key };
+    }
+    console.error('[checkout] order creation failed:', 'unknown');
+    return { error: error.message, field: null };
+  }
+  return { data: data as { id: string; payment_method: string }, field: null };
+}
+
 const STATUS_COPY: Record<string, string> = {
   confirmed: 'We have confirmed your order and are getting it ready.',
   packed: 'Your jewellery has been quality-checked and packed in our signature packaging.',
