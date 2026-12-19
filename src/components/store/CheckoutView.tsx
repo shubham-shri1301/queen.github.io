@@ -96,7 +96,21 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
       coupon_code: coupon.code ?? '', payment_method: method === 'cod' ? 'cod' : pay?.provider ?? 'online', notes: clean(f.notes),
       items: cart.lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity })),
     } });
-    if (error) { setBusy(false); setServerError(errMsg(error)); return; }
+    if (error) {
+      setBusy(false);
+      const detail = (error as typeof error & { details?: string | null }).details ?? '';
+      const fieldKey = detail.match(/(?:^|\s)field:([a-z]+)/)?.[1] as CheckoutErrorKey | undefined;
+      const labels: Partial<Record<CheckoutErrorKey, string>> = {
+        name: 'Enter your full name', phone: 'Enter a valid 10-digit mobile number', line1: 'Enter your address',
+        city: 'Enter your city', state: 'Select your state', pincode: 'Enter a valid 6-digit pincode',
+      };
+      if (fieldKey && labels[fieldKey]) {
+        setErrors((current) => ({ ...current, [fieldKey]: labels[fieldKey] }));
+        requestAnimationFrame(() => document.querySelector(`[data-invalid="true"][data-field="${fieldKey}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+        setServerError('');
+      } else setServerError(errMsg(error));
+      return;
+    }
     const order = data as { id: string; payment_method: string };
     cart.clear(); coupon.remove();
     notifyOrderPlaced(order.id).catch(() => undefined);
@@ -113,7 +127,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
   const field = ({ k, label, type = 'text', auto, inputMode, className = '' }: { k: keyof F; label: string; type?: string; auto?: string; inputMode?: 'numeric' | 'tel' | 'email'; className?: string }) => (
     <div className={className}>
       <label className="field-label" htmlFor={`co-${k}`}>{label}</label>
-      <input id={`co-${k}`} type={type} autoComplete={auto} inputMode={inputMode} value={f[k]} onChange={set(k)} className="field" aria-invalid={!!errors[k]} data-invalid={!!errors[k]} />
+      <input id={`co-${k}`} type={type} autoComplete={auto} inputMode={inputMode} value={f[k]} onChange={set(k)} className="field" aria-invalid={!!errors[k]} data-invalid={!!errors[k]} data-field={k} />
       {errors[k] && <p className="field-error" role="alert">{errors[k]}</p>}
     </div>
   );
@@ -134,7 +148,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
               <div>
                 <label className="field-label" htmlFor="co-email">Email</label>
                 <div className="relative">
-                  <input id="co-email" type="email" value={user?.email ?? ''} readOnly aria-invalid={!!errors.email} data-invalid={!!errors.email} className={`field cursor-not-allowed bg-ivory-100 pr-10 text-ink-500 ${errors.email ? 'border-danger text-danger' : ''}`} autoComplete="email" />
+                  <input id="co-email" type="email" value={user?.email ?? ''} readOnly aria-invalid={!!errors.email} data-invalid={!!errors.email} data-field="email" className={`field cursor-not-allowed bg-ivory-100 pr-10 text-ink-500 ${errors.email ? 'border-danger text-danger' : ''}`} autoComplete="email" />
                   <Lock size={15} aria-hidden className="absolute right-3 top-1/2 -translate-y-1/2 text-gold-700" />
                 </div>
                 {errors.email ? <p className="field-error" role="alert">{errors.email}</p> : <p className="mt-1 text-xs text-ink-400">You signed up with this email. It can't be changed here.</p>}
@@ -152,7 +166,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
               {field({ k: 'city', label: 'City', auto: 'address-level2' })}
               <div>
                 <label className="field-label" htmlFor="co-state">State</label>
-                <select id="co-state" value={f.state} onChange={set('state')} className="field" autoComplete="address-level1" aria-invalid={!!errors.state} data-invalid={!!errors.state}>
+                <select id="co-state" value={f.state} onChange={set('state')} className="field" autoComplete="address-level1" aria-invalid={!!errors.state} data-invalid={!!errors.state} data-field="state">
                   <option value="">Select state</option>{INDIAN_STATES.map((s) => <option key={s}>{s}</option>)}
                 </select>
                 {errors.state && <p className="field-error" role="alert">{errors.state}</p>}

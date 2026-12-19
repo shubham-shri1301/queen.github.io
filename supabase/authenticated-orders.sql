@@ -13,6 +13,7 @@ declare
   r record;
   cv jsonb;
   method text := coalesce(p->>'payment_method', 'cod');
+  phone_digits text;
 begin
   if auth.uid() is null then
     raise exception using errcode = '28000', message = 'Please log in to place your order.';
@@ -23,11 +24,16 @@ begin
     raise exception 'Your account cannot place orders. Please contact support.';
   end if;
   if jsonb_array_length(coalesce(p->'items', '[]'::jsonb)) = 0 then raise exception 'Your cart is empty'; end if;
-  if coalesce(trim(p->>'name'),'') = '' or coalesce(trim(p->>'phone'),'') = ''
-     or coalesce(trim(p->>'address_line1'),'') = '' or coalesce(trim(p->>'city'),'') = ''
-     or coalesce(trim(p->>'state'),'') = '' or coalesce(trim(p->>'pincode'),'') = '' then
-    raise exception 'Please fill in all required details';
+  if coalesce(trim(p->>'name'),'') = '' then raise exception using message = 'Enter your full name', detail = 'field:name'; end if;
+  phone_digits := regexp_replace(trim(coalesce(p->>'phone','')), '[[:space:]-]', '', 'g');
+  if phone_digits ~ '^\+91[0-9]{10}$' then phone_digits := substring(phone_digits from 4);
+  elsif phone_digits ~ '^0[0-9]{10}$' then phone_digits := substring(phone_digits from 2);
   end if;
+  if phone_digits !~ '^[0-9]{10}$' then raise exception using message = 'Enter a valid 10-digit mobile number', detail = 'field:phone'; end if;
+  if coalesce(trim(p->>'address_line1'),'') = '' then raise exception using message = 'Enter your address', detail = 'field:line1'; end if;
+  if coalesce(trim(p->>'city'),'') = '' then raise exception using message = 'Enter your city', detail = 'field:city'; end if;
+  if coalesce(trim(p->>'state'),'') = '' then raise exception using message = 'Select your state', detail = 'field:state'; end if;
+  if trim(coalesce(p->>'pincode','')) !~ '^[0-9]{6}$' then raise exception using message = 'Enter a valid 6-digit pincode', detail = 'field:pincode'; end if;
   if method = 'cod' and not coalesce(ps.cod_enabled, true) then raise exception 'Pay on delivery is not available'; end if;
   if method <> 'cod' and not coalesce(ps.is_enabled, false) then raise exception 'Online payment is not available yet'; end if;
   for r in
@@ -50,7 +56,7 @@ begin
   total := subtotal - disc + ship;
   insert into public.orders (user_id, customer_name, email, phone, address_line1, address_line2, city, state, pincode,
                              subtotal, discount, shipping_fee, total, coupon_code, payment_method, payment_provider, notes)
-  values (auth.uid(), trim(p->>'name'), (select email from auth.users where id = auth.uid()), trim(p->>'phone'), trim(p->>'address_line1'), nullif(trim(coalesce(p->>'address_line2','')),''),
+  values (auth.uid(), trim(p->>'name'), (select email from auth.users where id = auth.uid()), phone_digits, trim(p->>'address_line1'), nullif(trim(coalesce(p->>'address_line2','')),''),
           trim(p->>'city'), trim(p->>'state'), trim(p->>'pincode'), subtotal, disc, ship, total, nullif(p->>'coupon_code',''), method,
           case when method = 'cod' then null else ps.provider end, nullif(p->>'notes',''))
   returning id, order_number into oid, onum;
