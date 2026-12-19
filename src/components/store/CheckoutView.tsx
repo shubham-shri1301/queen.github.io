@@ -16,6 +16,13 @@ import { shippingFor, useCoupon } from './useCoupon';
 
 type F = { name: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string; notes: string };
 const EMPTY: F = { name: '', phone: '', line1: '', line2: '', city: '', state: '', pincode: '', notes: '' };
+type CheckoutErrorKey = keyof F | 'email';
+
+const normalizedPhone = (value: string) => {
+  const compact = value.trim().replace(/[\s-]/g, '');
+  const national = compact.replace(/^\+91/, '').replace(/^0/, '');
+  return /^\d{10}$/.test(national) ? national : '';
+};
 
 export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; freeAbove: number }) {
   const cart = useCart();
@@ -24,7 +31,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
   const coupon = useCoupon();
   const supabase = useMemo(() => createClient(), []);
   const [f, setF] = useState<F>(EMPTY);
-  const [errors, setErrors] = useState<Partial<Record<keyof F, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<CheckoutErrorKey, string>>>({});
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [pay, setPay] = useState<PaymentSettings | null>(null);
   const [method, setMethod] = useState('cod');
@@ -65,13 +72,14 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
   const hasOut = cart.lines.some((l) => l.stock <= 0);
 
   const validate = () => {
-    const e: Partial<Record<keyof F, string>> = {};
+    const e: Partial<Record<CheckoutErrorKey, string>> = {};
     if (f.name.trim().length < 2) e.name = 'Enter your full name';
-    if (!validators.phone(f.phone)) e.phone = 'Enter a valid 10-digit mobile number';
-    if (f.line1.trim().length < 5) e.line1 = 'Enter your address';
+    if (!normalizedPhone(f.phone)) e.phone = 'Enter a valid 10-digit mobile number';
+    if (!user?.email?.trim()) e.email = 'Email is unavailable for this session. Please sign in again.';
+    if (f.line1.trim().length < 1) e.line1 = 'Enter your address';
     if (!f.city.trim()) e.city = 'Enter your city';
-    if (!f.state) e.state = 'Select your state';
-    if (!validators.pincode(f.pincode)) e.pincode = 'Enter a valid 6-digit pincode';
+    if (!f.state.trim()) e.state = 'Select your state';
+    if (!/^\d{6}$/.test(f.pincode.trim())) e.pincode = 'Enter a valid 6-digit pincode';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -82,9 +90,10 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
     if (!user) { router.push('/register?next=%2Fcheckout'); return; }
     if (!validate()) { document.querySelector('[data-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     setBusy(true);
+    const clean = (value: string) => value.trim();
     const { data, error } = await supabase.rpc('create_order', { p: {
-      name: f.name, phone: f.phone, address_line1: f.line1, address_line2: f.line2, city: f.city, state: f.state, pincode: f.pincode,
-      coupon_code: coupon.code ?? '', payment_method: method === 'cod' ? 'cod' : pay?.provider ?? 'online', notes: f.notes,
+      name: clean(f.name), phone: normalizedPhone(f.phone), address_line1: clean(f.line1), address_line2: clean(f.line2), city: clean(f.city), state: clean(f.state), pincode: clean(f.pincode),
+      coupon_code: coupon.code ?? '', payment_method: method === 'cod' ? 'cod' : pay?.provider ?? 'online', notes: clean(f.notes),
       items: cart.lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity })),
     } });
     if (error) { setBusy(false); setServerError(errMsg(error)); return; }
@@ -125,10 +134,10 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
               <div>
                 <label className="field-label" htmlFor="co-email">Email</label>
                 <div className="relative">
-                  <input id="co-email" type="email" value={user?.email ?? ''} disabled className="field cursor-not-allowed bg-ivory-100 pr-10 text-ink-500" autoComplete="email" />
+                  <input id="co-email" type="email" value={user?.email ?? ''} readOnly aria-invalid={!!errors.email} data-invalid={!!errors.email} className={`field cursor-not-allowed bg-ivory-100 pr-10 text-ink-500 ${errors.email ? 'border-danger text-danger' : ''}`} autoComplete="email" />
                   <Lock size={15} aria-hidden className="absolute right-3 top-1/2 -translate-y-1/2 text-gold-700" />
                 </div>
-                <p className="mt-1 text-xs text-ink-400">You signed up with this email. It can't be changed here.</p>
+                {errors.email ? <p className="field-error" role="alert">{errors.email}</p> : <p className="mt-1 text-xs text-ink-400">You signed up with this email. It can't be changed here.</p>}
               </div>
             </div>
           </section>
