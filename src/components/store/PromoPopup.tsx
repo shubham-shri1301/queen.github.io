@@ -3,18 +3,18 @@ import { Instagram, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Img } from '@/components/ui/Img';
 
-const STORAGE_KEY = 'queen-welcome-promo-seen';
+const SESSION_KEY = 'queen-welcome-promo-seen';
 const OFFER_COPY = process.env.NEXT_PUBLIC_PROMO_OFFER || 'Explore the collection and find a piece made for your moments.';
 
 export function PromoPopup({ logoUrl }: { logoUrl?: string | null }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    try { if (localStorage.getItem(STORAGE_KEY)) return; } catch { /* continue when storage is unavailable */ }
+    try { if (localStorage.getItem(SESSION_KEY)) return; } catch { /* continue when storage is unavailable */ }
     const timer = window.setTimeout(() => setOpen(true), 1800);
     return () => window.clearTimeout(timer);
   }, []);
   const close = () => {
-    try { localStorage.setItem(STORAGE_KEY, '1'); } catch { /* storage may be unavailable */ }
+    try { localStorage.setItem(SESSION_KEY, '1'); } catch { /* storage may be unavailable */ }
     setOpen(false);
   };
   if (!open) return null;
@@ -23,7 +23,7 @@ export function PromoPopup({ logoUrl }: { logoUrl?: string | null }) {
       <section role="dialog" aria-modal="true" aria-labelledby="welcome-title" className="relative grid w-full max-w-3xl overflow-hidden border border-gold/50 bg-[#211629] text-ivory shadow-lift md:grid-cols-2">
         <button type="button" onClick={close} aria-label="Close promotion" className="absolute right-3 top-3 z-20 flex h-10 w-10 items-center justify-center border border-gold/40 bg-ink/60 text-ivory transition hover:bg-gold hover:text-ink"><X size={19} /></button>
         <div className="relative min-h-[220px] md:min-h-[430px]">
-          <img src="/images/welcome-jewellery.svg" alt="Queen Jewellery collection" className="absolute inset-0 h-full w-full object-cover object-center" />
+          <Img src="/placeholders/hero.svg" alt="Queen Jewellery collection" sizes="(min-width:768px) 384px, 100vw" className="object-cover opacity-75" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#211629]/80 via-transparent to-[#211629]/10" />
           <div className="absolute bottom-5 left-5 right-5 font-serif text-2xl uppercase tracking-[0.12em] text-gold-200">Made to be treasured</div>
         </div>
