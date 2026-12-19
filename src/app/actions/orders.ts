@@ -33,25 +33,34 @@ export async function createCheckoutOrder(input: CheckoutOrderInput): Promise<{ 
     return { error: CHECKOUT_ERRORS[field], field };
   }
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: 'Please log in to place your order.', field: null };
-  const payload = {
-    ...input, name: values.name, phone: values.phone, address_line1: values.line1, address_line2: input.address_line2?.trim() ?? '',
-    city: values.city, state: values.state, pincode: values.pincode, coupon_code: input.coupon_code?.trim() ?? '', notes: input.notes?.trim() ?? '',
-  };
-  const { data, error } = await supabase.rpc('create_order', { p: payload });
-  if (error) {
-    const detail = (error as typeof error & { details?: string | null }).details ?? '';
-    const key = detail.match(/(?:^|\s)field:(name|phone|line1|city|state|pincode)/)?.[1] as CheckoutField | undefined;
-    if (key) {
-      console.error('[checkout] validation failed:', key);
-      return { error: CHECKOUT_ERRORS[key], field: key };
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { error: 'Please log in to place your order.', field: null };
+    const payload = {
+      ...input, name: values.name, phone: values.phone, address_line1: values.line1, address_line2: input.address_line2?.trim() ?? '',
+      city: values.city, state: values.state, pincode: values.pincode, coupon_code: input.coupon_code?.trim() ?? '', notes: input.notes?.trim() ?? '',
+    };
+    const { data, error } = await supabase.rpc('create_order', { p: payload });
+    if (error) {
+      const detail = (error as typeof error & { details?: string | null }).details ?? '';
+      const key = detail.match(/(?:^|\s)field:(name|phone|line1|city|state|pincode)/)?.[1] as CheckoutField | undefined;
+      if (key) {
+        console.error('[checkout] validation failed:', key);
+        return { error: CHECKOUT_ERRORS[key], field: key };
+      }
+      console.error('[checkout] create_order failed');
+      return { error: error.message, field: null };
     }
-    console.error('[checkout] order creation failed:', 'unknown');
-    return { error: error.message, field: null };
+    if (!data || typeof data !== 'object' || !('id' in data)) {
+      console.error('[checkout] create_order failed');
+      return { error: 'We could not confirm your order was created. Please try again.', field: null };
+    }
+    return { data: data as { id: string; payment_method: string }, field: null };
+  } catch {
+    console.error('[checkout] create_order failed');
+    return { error: 'We could not create your order. Please try again.', field: null };
   }
-  return { data: data as { id: string; payment_method: string }, field: null };
 }
 
 const STATUS_COPY: Record<string, string> = {

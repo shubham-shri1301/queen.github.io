@@ -91,11 +91,18 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
     if (!user) { router.push('/register?next=%2Fcheckout'); return; }
     if (!validate()) { document.querySelector('[data-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     setBusy(true);
-    const result = await createCheckoutOrder({
-      name: f.name, phone: f.phone, address_line1: f.line1, address_line2: f.line2, city: f.city, state: f.state, pincode: f.pincode,
-      coupon_code: coupon.code ?? '', payment_method: method === 'cod' ? 'cod' : pay?.provider ?? 'online', notes: f.notes,
-      items: cart.lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity })),
-    });
+    let result: Awaited<ReturnType<typeof createCheckoutOrder>>;
+    try {
+      result = await createCheckoutOrder({
+        name: f.name, phone: f.phone, address_line1: f.line1, address_line2: f.line2, city: f.city, state: f.state, pincode: f.pincode,
+        coupon_code: coupon.code ?? '', payment_method: method === 'cod' ? 'cod' : pay?.provider ?? 'online', notes: f.notes,
+        items: cart.lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity })),
+      });
+    } catch {
+      setBusy(false);
+      setServerError('We could not create your order. Please try again.');
+      return;
+    }
     if (result.error) {
       setBusy(false);
       if (result.field) {
@@ -110,11 +117,27 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
     cart.clear(); coupon.remove();
     notifyOrderPlaced(order.id).catch(() => undefined);
     if (method !== 'cod') {
-      const r = await startOnlinePayment(order.id);
-      if (r.ok && r.session) {
-        try { await launchPayment(r.session); return; } catch { /* fall through: the order page offers "Pay now" to retry */ }
+      let r: Awaited<ReturnType<typeof startOnlinePayment>>;
+      try {
+        r = await startOnlinePayment(order.id);
+      } catch {
+        setBusy(false);
+        setServerError('Your order was created, but we could not start the payment. Please try again.');
+        return;
       }
-      // If the gateway could not open, the order page shows payment as pending with a "Pay now" button.
+      if (!r.ok || !r.session) {
+        setBusy(false);
+        setServerError(r.error || 'We could not start the payment. Your order was created; please try again.');
+        return;
+      }
+      try {
+        await launchPayment(r.session);
+        return;
+      } catch (error) {
+        setBusy(false);
+        setServerError(error instanceof Error ? error.message : 'We could not open Cashfree checkout. Your order was created; please try again.');
+        return;
+      }
     }
     router.push(`/order-confirmation/${order.id}`);
   };
