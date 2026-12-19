@@ -6,11 +6,14 @@ import { createClient } from '@/lib/supabase/server';
 
 /** Starts (or retries) an online payment for an already-created order using whichever provider the admin configured. */
 export async function startOnlinePayment(orderId: string): Promise<{ ok: boolean; session?: PaymentSession; error?: string }> {
-  if (!hasServiceRole()) return { ok: false, error: 'Online payment is not fully set up yet (server key missing). Please choose Pay on delivery or contact us.' };
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: 'Please log in to place your order.' };
+  if (!hasServiceRole()) return { ok: false, error: 'Online payment is not fully set up yet (server key missing). Please choose Pay on delivery or contact us.' };
   const { data } = await supabase.rpc('get_order_public', { p_id: orderId });
-  const o = (data as { order?: { id: string; order_number: string; total: number; customer_name: string; email: string; phone: string; payment_method: string; payment_status: string } } | null)?.order;
+  const o = (data as { order?: { id: string; user_id: string; order_number: string; total: number; customer_name: string; email: string; phone: string; payment_method: string; payment_status: string } } | null)?.order;
   if (!o) return { ok: false, error: 'Order not found' };
+  if (o.user_id !== user.id) return { ok: false, error: 'Order not found' };
   if (o.payment_method === 'cod') return { ok: false, error: 'This order is pay-on-delivery.' };
   if (o.payment_status === 'paid') return { ok: false, error: 'This order is already paid.' };
   try {

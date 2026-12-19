@@ -130,8 +130,8 @@ export function PromoBanners({ s }: { s: HomepageSection }) {
 export function InstagramSection({ s }: { s: HomepageSection }) {
   const images = ((s.content?.images ?? []) as { url: string }[]).filter((i) => i.url).slice(0, 8);
   if (!images.length) return null;
-  const url = 'https://www.instagram.com/QueenJewellery.in/';
-  const subtitle = (s.subtitle ?? '').replace(/@queen\.imitation/gi, '@QueenJewellery.in');
+  const url = 'https://www.instagram.com/queen_jewellery.in';
+  const subtitle = (s.subtitle ?? '').replace(/@QueenJewellery\.in/gi, '@queen_jewellery.in').replace(/@queen\.imitation/gi, '@queen_jewellery.in');
   return (
     <section className="container-x pt-20 md:pt-28" aria-label="Instagram">
       <Reveal><SectionHeading title={s.title || 'As seen on you'} subtitle={subtitle} /></Reveal>
@@ -148,7 +148,7 @@ export function InstagramSection({ s }: { s: HomepageSection }) {
         </ul>
       </Reveal>
       <div className="mt-10 text-center">
-        <a href={url} target="_blank" rel="noopener noreferrer" className="btn-outline"><Instagram size={16} strokeWidth={1.4} /> Follow us · @QueenJewellery.in</a>
+        <a href={url} target="_blank" rel="noopener noreferrer" className="btn-outline"><Instagram size={16} strokeWidth={1.4} /> Follow us · @queen_jewellery.in</a>
       </div>
     </section>
   );

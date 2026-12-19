@@ -429,6 +429,9 @@ declare
   method text := coalesce(p->>'payment_method', 'cod');
   first_img text;
 begin
+  if auth.uid() is null then
+    raise exception using errcode = '28000', message = 'Please log in to place your order.';
+  end if;
   select * into s from public.store_settings where id = 1;
   select * into ps from public.payment_settings where id = 1;
 
@@ -436,7 +439,7 @@ begin
     raise exception 'Your account cannot place orders. Please contact support.';
   end if;
   if jsonb_array_length(coalesce(p->'items', '[]'::jsonb)) = 0 then raise exception 'Your cart is empty'; end if;
-  if coalesce(trim(p->>'name'),'') = '' or coalesce(trim(p->>'email'),'') = '' or coalesce(trim(p->>'phone'),'') = ''
+  if coalesce(trim(p->>'name'),'') = '' or coalesce(trim(p->>'phone'),'') = ''
      or coalesce(trim(p->>'address_line1'),'') = '' or coalesce(trim(p->>'city'),'') = ''
      or coalesce(trim(p->>'state'),'') = '' or coalesce(trim(p->>'pincode'),'') = '' then
     raise exception 'Please fill in all required details';
@@ -468,7 +471,7 @@ begin
 
   insert into public.orders (user_id, customer_name, email, phone, address_line1, address_line2, city, state, pincode,
                              subtotal, discount, shipping_fee, total, coupon_code, payment_method, payment_provider, notes)
-  values (auth.uid(), trim(p->>'name'), trim(p->>'email'), trim(p->>'phone'), trim(p->>'address_line1'), nullif(trim(coalesce(p->>'address_line2','')),''),
+  values (auth.uid(), trim(p->>'name'), (select email from auth.users where id = auth.uid()), trim(p->>'phone'), trim(p->>'address_line1'), nullif(trim(coalesce(p->>'address_line2','')),''),
           trim(p->>'city'), trim(p->>'state'), trim(p->>'pincode'),
           subtotal, disc, ship, total, nullif(p->>'coupon_code',''), method,
           case when method = 'cod' then null else ps.provider end, nullif(p->>'notes',''))
@@ -496,14 +499,14 @@ begin
                             'payment_provider', case when method = 'cod' then null else ps.provider end);
 end $$;
 
--- Order lookup for the confirmation page (guest checkout). The order UUID is the unguessable key.
+-- Order lookup is restricted to the authenticated owner or an order manager.
 create or replace function public.get_order_public(p_id uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'order', to_jsonb(o) - 'user_id',
     'items', coalesce((select jsonb_agg(to_jsonb(i)) from public.order_items i where i.order_id = o.id), '[]'::jsonb),
     'events', coalesce((select jsonb_agg(jsonb_build_object('status', e.status, 'note', e.note, 'created_at', e.created_at) order by e.created_at) from public.order_events e where e.order_id = o.id), '[]'::jsonb))
-  from public.orders o where o.id = p_id
+  from public.orders o where o.id = p_id and (o.user_id = auth.uid() or public.has_role(array['super_admin','admin','order_manager']))
 $$;
 
 -- Catalogue search: products (name / sku / tags / category / collection), categories and collections.
@@ -691,7 +694,10 @@ revoke all on function public.set_payment_secrets(text, text) from public, anon;
 grant execute on function public.set_payment_secrets(text, text) to authenticated;
 grant execute on function public.validate_coupon(text, jsonb) to anon, authenticated;
 grant execute on function public.create_order(jsonb) to anon, authenticated;
-grant execute on function public.get_order_public(uuid) to anon, authenticated;
+revoke execute on function public.create_order(jsonb) from anon;
+grant execute on function public.create_order(jsonb) to authenticated;
+revoke execute on function public.get_order_public(uuid) from anon;
+grant execute on function public.get_order_public(uuid) to authenticated;
 grant execute on function public.search_catalog(text) to anon, authenticated;
 grant execute on function public.search_product_ids(text) to anon, authenticated;
 grant execute on function public.admin_customers() to authenticated;

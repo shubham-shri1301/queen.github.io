@@ -1,0 +1,12 @@
+{
+  "name": "Queen Jewellery",
+  "short_name": "Queen",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF6EE",
+  "theme_color": "#211629",
+  "icons": [
+    { "src": "/icons/queen-512.svg", "sizes": "192x192 512x512", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/queen-maskable.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

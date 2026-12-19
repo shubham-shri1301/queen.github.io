@@ -69,7 +69,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
     const e: Partial<Record<keyof F, string>> = {};
     if (f.name.trim().length < 2) e.name = 'Enter your full name';
     if (!validators.phone(f.phone)) e.phone = 'Enter a valid 10-digit mobile number';
-    if (!validators.email(f.email)) e.email = 'Enter a valid email';
+    if (user?.email && !validators.email(user.email)) e.email = 'Your account email is invalid';
     if (f.line1.trim().length < 5) e.line1 = 'Enter your address';
     if (!f.city.trim()) e.city = 'Enter your city';
     if (!f.state) e.state = 'Select your state';
@@ -81,10 +81,11 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     setServerError('');
+    if (!user) { router.push('/login?next=%2Fcheckout&message=Please%20log%20in%20to%20place%20your%20order.'); return; }
     if (!validate()) { document.querySelector('[data-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     setBusy(true);
     const { data, error } = await supabase.rpc('create_order', { p: {
-      name: f.name, email: f.email, phone: f.phone, address_line1: f.line1, address_line2: f.line2, city: f.city, state: f.state, pincode: f.pincode,
+      name: f.name, phone: f.phone, address_line1: f.line1, address_line2: f.line2, city: f.city, state: f.state, pincode: f.pincode,
       coupon_code: coupon.code ?? '', payment_method: method === 'cod' ? 'cod' : pay?.provider ?? 'online', notes: f.notes,
       items: cart.lines.map((l) => ({ product_id: l.product_id, quantity: l.quantity })),
     } });
@@ -116,7 +117,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
   return (
     <div className="container-x py-10 md:py-16">
       <h1 className="font-serif text-3xl uppercase tracking-[0.14em] text-ink md:text-4xl">Checkout</h1>
-      {!user && <p className="mt-3 text-sm text-ink-500">Have an account? <Link href="/login?next=/checkout" className="underline">Sign in</Link> for faster checkout — or continue as a guest.</p>}
+      {!user && <p className="mt-3 text-sm text-danger" role="alert">Please log in to place your order. <Link href="/login?next=%2Fcheckout&amp;message=Please%20log%20in%20to%20place%20your%20order." className="underline">Sign in</Link></p>}
       <form onSubmit={submit} noValidate className="mt-10 grid gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-16">
         <div className="space-y-10">
           <section aria-labelledby="co-contact">
@@ -124,7 +125,7 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
             <div className="grid gap-4 sm:grid-cols-2">
               {field({ k: 'name', label: 'Full name', auto: 'name', className: 'sm:col-span-2' })}
               {field({ k: 'phone', label: 'Mobile', type: 'tel', auto: 'tel', inputMode: 'tel' })}
-              {field({ k: 'email', label: 'Email', type: 'email', auto: 'email', inputMode: 'email' })}
+              <div><label className="field-label" htmlFor="co-email">Email</label><input id="co-email" type="email" value={user?.email ?? ''} readOnly className="field bg-ivory-100" autoComplete="email" /></div>
             </div>
           </section>
           <section aria-labelledby="co-address">

@@ -47,6 +47,7 @@ function GoogleButton({ next }: { next: string }) {
 function LoginInner() {
   const router = useRouter();
   const next = safeNext(useSearchParams().get('next'));
+  const message = useSearchParams().get('message');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -62,6 +63,7 @@ function LoginInner() {
   };
   return (
     <Shell title="Sign in" subtitle="Welcome back." footer={<>New here? <Link href={`/register${next !== '/account' ? `?next=${encodeURIComponent(next)}` : ''}`} className="text-ink underline">Create an account</Link></>}>
+      {message && <Alert tone="error">{message}</Alert>}
       <GoogleButton next={next} />
       <form onSubmit={submit} noValidate className="space-y-4">
         {err && <Alert tone="error">{err}</Alert>}

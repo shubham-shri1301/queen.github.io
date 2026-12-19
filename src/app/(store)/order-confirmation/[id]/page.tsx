@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { CheckCircle2 } from 'lucide-react';
 import { PaymentStatus } from '@/components/store/PaymentStatus';
 import { Img } from '@/components/ui/Img';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, getUser } from '@/lib/supabase/server';
 import type { Order, OrderEvent, OrderItem } from '@/lib/types';
 import { formatDate, formatPrice, ORDER_STATUS_LABEL } from '@/lib/utils';
 
@@ -12,18 +12,22 @@ export const metadata: Metadata = { title: 'Order confirmed', robots: { index: f
 
 export default async function Confirmation({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const user = await getUser();
+  if (!user) notFound();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
   const { data } = await supabase.rpc('get_order_public', { p_id: id });
   const r = data as { order: Order; items: OrderItem[]; events: OrderEvent[] } | null;
   if (!r?.order) notFound();
   const { order: o, items, events } = r;
+  if (o.user_id !== user.id) notFound();
+  const accountEmail = user.email ?? o.email;
   return (
     <div className="container-x max-w-4xl py-14 md:py-20">
       <div className="text-center">
         <CheckCircle2 size={48} strokeWidth={1} className="mx-auto text-gold-600" />
         <h1 className="mt-4 font-serif text-4xl uppercase tracking-[0.12em] text-ink">Thank you, {o.customer_name.split(' ')[0]}</h1>
-        <p className="mt-3 text-sm text-ink-500">Your order <b className="text-ink">{o.order_number}</b> has been placed. A confirmation will be sent to {o.email}.</p>
+        <p className="mt-3 text-sm text-ink-500">Your order <b className="text-ink">{o.order_number}</b> has been placed. A confirmation will be sent to {accountEmail}.</p>
       </div>
       <div className="mt-12 grid gap-8 md:grid-cols-[1.4fr_1fr]">
         <section aria-label="Items" className="border border-gold/30 bg-white p-6">
@@ -40,7 +44,7 @@ export default async function Confirmation({ params }: { params: Promise<{ id: s
           </dl>
         </section>
         <div className="space-y-6 text-sm">
-          <section className="border border-gold/30 bg-white p-6"><h2 className="text-[11px] uppercase tracking-luxe text-gold-700">Delivering to</h2><address className="mt-3 not-italic leading-relaxed text-ink-700">{o.customer_name}<br />{o.address_line1}{o.address_line2 && <>, {o.address_line2}</>}<br />{o.city}, {o.state} {o.pincode}<br />{o.phone}</address></section>
+          <section className="border border-gold/30 bg-white p-6"><h2 className="text-[11px] uppercase tracking-luxe text-gold-700">Delivering to</h2><address className="mt-3 not-italic leading-relaxed text-ink-700">{o.customer_name}<br />{o.address_line1}{o.address_line2 && <>, {o.address_line2}</>}<br />{o.city}, {o.state} {o.pincode}<br />{o.phone}<br />{accountEmail}</address></section>
           <section className="border border-gold/30 bg-white p-6"><h2 className="text-[11px] uppercase tracking-luxe text-gold-700">Payment</h2><p className="mt-3 text-ink-700">{o.payment_method === 'cod' ? 'Pay on delivery' : `Online (${o.payment_provider ?? o.payment_method})`}<br /><span className="text-ink-400">Status: {o.payment_status}</span></p><PaymentStatus orderId={o.id} initial={o.payment_status} method={o.payment_method} /></section>
           <section className="border border-gold/30 bg-white p-6"><h2 className="text-[11px] uppercase tracking-luxe text-gold-700">Order timeline</h2>
             <ol className="mt-3 space-y-3">{events.map((e, i) => <li key={i} className="flex gap-3"><span className="mt-1.5 h-2 w-2 shrink-0 rotate-45 bg-gold" /><span><b className="font-medium text-ink">{ORDER_STATUS_LABEL[e.status] ?? e.status}</b>{e.note && <span className="text-ink-500"> — {e.note}</span>}<span className="block text-xs text-ink-400">{formatDate(e.created_at, true)}</span></span></li>)}</ol>
