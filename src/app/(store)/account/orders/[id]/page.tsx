@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Img } from '@/components/ui/Img';
+import { PaymentStatus } from '@/components/store/PaymentStatus';
 import { createClient, getUser } from '@/lib/supabase/server';
 import type { Order } from '@/lib/types';
 import { formatDate, formatPrice, ORDER_STATUS_LABEL } from '@/lib/utils';
@@ -37,7 +38,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
         </section>
         <div className="space-y-6 text-sm">
           <section className="border border-gold/30 bg-white p-5"><h3 className="text-[11px] uppercase tracking-luxe text-gold-700">Delivery address</h3><address className="mt-3 not-italic leading-relaxed text-ink-700">{o.customer_name}<br />{o.address_line1}{o.address_line2 && <>, {o.address_line2}</>}<br />{o.city}, {o.state} {o.pincode}<br />{o.phone}<br />{user.email}</address></section>
-          <section className="border border-gold/30 bg-white p-5"><h3 className="text-[11px] uppercase tracking-luxe text-gold-700">Payment</h3><p className="mt-3 text-ink-700">{o.payment_method === 'cod' ? 'Pay on delivery' : `Online (${o.payment_provider ?? o.payment_method})`} · {o.payment_status}</p></section>
+          <section className="border border-gold/30 bg-white p-5"><h3 className="text-[11px] uppercase tracking-luxe text-gold-700">Payment</h3><p className="mt-3 text-ink-700">{o.payment_method === 'cod' ? 'Pay on delivery' : `Online (${o.payment_provider ?? o.payment_method})`} · {o.payment_status}</p>{o.payment_method !== 'cod' && o.payment_status === 'pending' && o.status !== 'cancelled' && <PaymentStatus orderId={o.id} initial={o.payment_status} method={o.payment_method} />}</section>
           <section className="border border-gold/30 bg-white p-5"><h3 className="text-[11px] uppercase tracking-luxe text-gold-700">Timeline</h3><ol className="mt-3 space-y-3">{events.map((e, i) => <li key={i} className="flex gap-3"><span className="mt-1.5 h-2 w-2 shrink-0 rotate-45 bg-gold" /><span><b className="font-medium">{ORDER_STATUS_LABEL[e.status] ?? e.status}</b>{e.note && <span className="text-ink-500"> — {e.note}</span>}<span className="block text-xs text-ink-400">{formatDate(e.created_at, true)}</span></span></li>)}</ol></section>
         </div>
       </div>

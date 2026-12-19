@@ -5,8 +5,25 @@ import { type PaymentConfig, type PaymentProvider, type PaymentOrder } from './i
 // Docs: https://www.cashfree.com/docs/api-reference/payments/previous/v2023-08-01/orders/create
 //   test mode → https://sandbox.cashfree.com/pg   live mode → https://api.cashfree.com/pg
 // "Public key" in Admin → Payments = Cashfree App ID (x-client-id); "Secret key" = Cashfree Secret Key (x-client-secret).
-const API_VERSION = '2023-08-01';
-const base = (mode: string) => process.env.CASHFREE_API_BASE || (mode === 'live' ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg');
+const API_VERSION = '2025-01-01';
+const base = (mode: string) => {
+  const expectedHost = mode === 'live' ? 'api.cashfree.com' : 'sandbox.cashfree.com';
+  const configuredBase = process.env.CASHFREE_API_BASE;
+  if (configuredBase) {
+    let configuredHost = '';
+    try { configuredHost = new URL(configuredBase).hostname; } catch { throw new Error('Cashfree API base URL is invalid.'); }
+    if (configuredHost !== expectedHost) throw new Error(`Cashfree environment mismatch: ${mode} mode requires ${expectedHost}.`);
+    return configuredBase.replace(/\/$/, '');
+  }
+  return mode === 'live' ? 'https://api.cashfree.com/pg' : 'https://sandbox.cashfree.com/pg';
+};
+
+export class CashfreeApiError extends Error {
+  constructor(readonly code: string | null, message: string) {
+    super(message);
+    this.name = 'CashfreeApiError';
+  }
+}
 
 function headers(c: PaymentConfig) {
   if (!c.publicKey || !c.secretKey) throw new Error('Cashfree App ID / Secret Key are not saved yet (Admin → Payment settings).');
@@ -46,12 +63,13 @@ export const cashfree: PaymentProvider = {
     if (r.status === 409 || (r.status === 400 && /already exists|duplicate/i.test(r.body.message ?? ''))) {
       // Retrying payment for the same order: fetch the existing Cashfree order and reuse its session.
       const ex = await cf<CfOrder>(c, `/orders/${order.id}`);
+      if (ex.status >= 400) throw new CashfreeApiError(ex.body.code ?? null, ex.body.message || `HTTP ${ex.status}`);
       if (ex.body.order_status === 'PAID') throw new Error('This order is already paid.');
       sessionId = ex.body.payment_session_id;
     } else if (r.status >= 400) {
-      throw new Error(`Cashfree: ${r.body.message || r.body.code || `HTTP ${r.status}`}`);
+      throw new CashfreeApiError(r.body.code ?? null, r.body.message || `HTTP ${r.status}`);
     }
-    if (!sessionId) throw new Error('Cashfree did not return a payment session.');
+    if (!sessionId) throw new CashfreeApiError(r.body.code ?? null, r.body.message || 'Cashfree did not return a payment session.');
     return { type: 'client', provider: 'cashfree', payload: { paymentSessionId: sessionId, mode: c.mode === 'live' ? 'production' : 'sandbox' }, reference: order.id };
   },
 

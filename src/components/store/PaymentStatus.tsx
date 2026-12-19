@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
-import { startOnlinePayment, verifyOnlinePayment } from '@/app/actions/payments';
+import { logPaymentLaunchFailure, startOnlinePayment, verifyOnlinePayment } from '@/app/actions/payments';
 import { launchPayment } from '@/lib/payments/launch';
 
 /** Shown on the order page for online orders: confirms the real payment status with the gateway and lets the customer retry. */
@@ -26,9 +26,18 @@ export function PaymentStatus({ orderId, initial, method }: { orderId: string; i
 
   const pay = async () => {
     setBusy(true); setErr('');
-    const r = await startOnlinePayment(orderId);
+    let r: Awaited<ReturnType<typeof startOnlinePayment>>;
+    try { r = await startOnlinePayment(orderId); } catch {
+      setBusy(false);
+      setErr('Payment could not start. Your order is saved; please try again.');
+      return;
+    }
     if (!r.ok || !r.session) { setBusy(false); setErr(r.error ?? 'Could not start payment.'); return; }
-    try { await launchPayment(r.session); } catch (e) { setErr(e instanceof Error ? e.message : 'Payment could not open.'); }
+    try { await launchPayment(r.session); } catch (e) {
+      const reason = e instanceof Error ? e.message : 'Unknown error';
+      await logPaymentLaunchFailure(orderId, reason.startsWith('Could not load') ? 'sdk-load' : 'checkout', reason);
+      setErr(`Payment could not open: ${reason}. Your order is saved; try again from My Orders.`);
+    }
     setBusy(false);
   };
 

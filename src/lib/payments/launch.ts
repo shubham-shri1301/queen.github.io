@@ -20,7 +20,13 @@ export async function launchPayment(session: PaymentSession): Promise<void> {
     if (!window.Cashfree) throw new Error('Payment window unavailable.');
     const cf = window.Cashfree({ mode: String(session.payload.mode) });
     // _self: Cashfree sends the customer back to our order page (return_url) when done.
-    await cf.checkout({ paymentSessionId: String(session.payload.paymentSessionId), redirectTarget: '_self' });
+    const result = await cf.checkout({ paymentSessionId: String(session.payload.paymentSessionId), redirectTarget: '_self' }) as {
+      error?: { message?: string; code?: string; type?: string } | string;
+    } | undefined;
+    if (result?.error) {
+      const detail = typeof result.error === 'string' ? result.error : `${result.error.code ? `${result.error.code}: ` : ''}${result.error.message || result.error.type || 'Cashfree could not open checkout.'}`;
+      throw new Error(`Cashfree: ${detail}`);
+    }
     return;
   }
   throw new Error('This payment provider is not supported in the browser yet.');

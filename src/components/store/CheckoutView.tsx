@@ -3,7 +3,7 @@ import { useRouter } from 'next/navigation';
 import { Lock, ShoppingBag, Tag } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { createCheckoutOrder, notifyOrderPlaced } from '@/app/actions/orders';
-import { startOnlinePayment } from '@/app/actions/payments';
+import { logPaymentLaunchFailure, startOnlinePayment } from '@/app/actions/payments';
 import { launchPayment } from '@/lib/payments/launch';
 import { useAuth, useCart } from '@/components/providers/StoreProvider';
 import { Img } from '@/components/ui/Img';
@@ -134,8 +134,10 @@ export function CheckoutView({ shippingFee, freeAbove }: { shippingFee: number; 
         await launchPayment(r.session);
         return;
       } catch (error) {
+        const reason = error instanceof Error ? error.message : 'Unknown error';
+        await logPaymentLaunchFailure(order.id, reason.startsWith('Could not load') ? 'sdk-load' : 'checkout', reason);
         setBusy(false);
-        setServerError(error instanceof Error ? error.message : 'We could not open Cashfree checkout. Your order was created; please try again.');
+        setServerError(`Payment could not open: ${reason}. Your order is saved, you can pay again from My Orders.`);
         return;
       }
     }

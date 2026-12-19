@@ -5,17 +5,18 @@ import { hasServiceRole } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { headers } from 'next/headers';
 import type { User } from '@supabase/supabase-js';
+import { CashfreeApiError } from '@/lib/payments/cashfree';
 
 async function checkoutSiteUrl() {
   const h = await headers();
+  if (process.env.NODE_ENV === 'production') return 'https://queen-jewellery.vercel.app';
   const configured = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
   let configuredHost = '';
   try { configuredHost = configured ? new URL(configured).hostname : ''; } catch { /* Ignore an invalid configured origin and use the request host. */ }
   const requestHost = (h.get('x-forwarded-host') || h.get('host') || '').split(',')[0].trim();
   const requestProtocol = (h.get('x-forwarded-proto') || (requestHost.includes('localhost') ? 'http' : 'https')).split(',')[0].trim();
   const isPreviewHost = (host: string) => host.endsWith('.vercel.app') && host !== 'queen-jewellery.vercel.app';
-  const configuredIsLocalInProduction = process.env.NODE_ENV === 'production' && ['localhost', '127.0.0.1'].includes(configuredHost);
-  if (configured && configuredHost && !configuredIsLocalInProduction && !isPreviewHost(configuredHost)) return configured;
+  if (configured && configuredHost && !isPreviewHost(configuredHost)) return configured;
   if (requestHost && !isPreviewHost(requestHost)) return `${requestProtocol}://${requestHost}`;
   console.error('[checkout] redirect target unavailable; using canonical site origin');
   return 'https://queen-jewellery.vercel.app';
@@ -50,7 +51,7 @@ export async function startOnlinePayment(orderId: string): Promise<{ ok: boolean
     if (!enabled || !provider) { console.error('[checkout] cashfree session failed: provider unavailable'); return { ok: false, error: 'Online payment is not available right now.' }; }
     const siteUrl = await checkoutSiteUrl();
     const target = new URL(`/order-confirmation/${o.id}`, siteUrl);
-    if (target.pathname !== `/order-confirmation/${o.id}` || (process.env.NODE_ENV === 'production' && target.protocol !== 'https:')) {
+    if (target.pathname !== `/order-confirmation/${o.id}`) {
       console.error('[checkout] redirect target invalid');
       return { ok: false, error: 'The payment return address is unavailable. Please try again later.' };
     }
@@ -62,8 +63,32 @@ export async function startOnlinePayment(orderId: string): Promise<{ ok: boolean
     }
     return { ok: true, session };
   } catch (e) {
-    console.error(providerId === 'cashfree' ? '[checkout] cashfree session failed' : '[checkout] payment session failed');
-    return { ok: false, error: e instanceof Error ? e.message : 'Could not start payment' };
+    if (e instanceof CashfreeApiError) {
+      const safeMessage = e.message.replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[redacted]').slice(0, 300);
+      const safeCode = e.code?.replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[redacted]').slice(0, 80) ?? null;
+      console.error('[checkout] cashfree create-order failed', { code: safeCode, message: safeMessage });
+      return { ok: false, error: `Payment could not start: ${safeMessage}${safeCode ? ` (code: ${safeCode})` : ''}. Your order is saved, you can pay again from My Orders.` };
+    }
+    const message = e instanceof Error ? e.message.replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[redacted]').slice(0, 300) : 'Unknown error';
+    console.error(providerId === 'cashfree' ? '[checkout] cashfree session failed' : '[checkout] payment session failed', { message });
+    return { ok: false, error: `Payment could not start: ${message}. Your order is saved, you can pay again from My Orders.` };
+  }
+}
+
+/** Records a client-side Cashfree launch failure without accepting or logging gateway credentials. */
+export async function logPaymentLaunchFailure(orderId: string, step: 'sdk-load' | 'checkout', reason?: string): Promise<void> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data } = await supabase.rpc('get_order_public', { p_id: orderId });
+    const order = (data as { order?: { user_id: string } } | null)?.order;
+    if (order?.user_id === user.id) {
+      const safeReason = reason?.replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[redacted]').replace(/[\r\n]/g, ' ').slice(0, 300);
+      console.error('[checkout] cashfree checkout launch failed', { step, reason: safeReason || 'Unknown error' });
+    }
+  } catch {
+    console.error('[checkout] cashfree checkout launch failure could not be recorded');
   }
 }
 
