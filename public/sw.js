@@ -1,20 +1,25 @@
-const CACHE = 'queen-static-v1';
+const CACHE = 'queen-v3';
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(['/manifest.webmanifest', '/icons/queen-512.svg', '/icons/queen-maskable.svg'])));
-  self.skipWaiting();
+  event.waitUntil(self.skipWaiting());
 });
+
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))));
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/') || /\/(auth|checkout|account|order-confirmation|admin)(\/|$)/.test(url.pathname)) return;
-  if (request.destination === 'image' || request.destination === 'font' || url.pathname.startsWith('/icons/')) {
-    event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      if (response.ok) caches.open(CACHE).then((cache) => cache.put(request, response.clone()));
-      return response;
-    })));
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/') || /\/(auth|checkout|account|orders?|order-confirmation|payment|payments|admin)(\/|$)/i.test(url.pathname)) return;
+
+  // Page navigations and Next bundles always use the network to avoid stale UI.
+  if (request.mode === 'navigate' || url.pathname.startsWith('/_next/')) {
+    event.respondWith(fetch(request));
   }
 });
