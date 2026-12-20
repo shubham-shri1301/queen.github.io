@@ -3,26 +3,13 @@ import { Instagram, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Img } from '@/components/ui/Img';
 
-const CLOSE_KEY = 'queen_popup_closed_at';
-const FALLBACK_KEY = 'queen_popup_closed_at_fallback';
-const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
 const OFFER_COPY = process.env.NEXT_PUBLIC_PROMO_OFFER || 'Explore the collection and find a piece made for your moments.';
 
 export function PromoPopup({ logoUrl }: { logoUrl?: string | null }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const forceShow = new URLSearchParams(window.location.search).get('popup') === '1';
-    let dismissed = false;
-    try {
-      const closedAt = Number(localStorage.getItem(CLOSE_KEY));
-      dismissed = Number.isFinite(closedAt) && closedAt > 0 && Date.now() - closedAt < SEVEN_DAYS;
-    } catch {
-      try { dismissed = sessionStorage.getItem(FALLBACK_KEY) === '1'; } catch { dismissed = memoryDismissed; }
-    }
-    if (forceShow || !dismissed) {
-      const timer = window.setTimeout(() => setOpen(true), 1500);
-      return () => window.clearTimeout(timer);
-    }
+    const timer = window.setTimeout(() => setOpen(true), 1500);
+    return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
     if (!open) return;
@@ -36,9 +23,6 @@ export function PromoPopup({ logoUrl }: { logoUrl?: string | null }) {
     };
   }, [open]);
   const close = () => {
-    const now = String(Date.now());
-    try { localStorage.setItem(CLOSE_KEY, now); }
-    catch { try { sessionStorage.setItem(FALLBACK_KEY, '1'); } catch { memoryDismissed = true; } }
     setOpen(false);
   };
   if (!open) return null;
@@ -63,8 +47,6 @@ export function PromoPopup({ logoUrl }: { logoUrl?: string | null }) {
     </div>
   );
 }
-
-let memoryDismissed = false;
 
 function InstallAppButton({ onInstalled }: { onInstalled: () => void }) {
   const [promptEvent, setPromptEvent] = useState<(Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }) | null>(null);
