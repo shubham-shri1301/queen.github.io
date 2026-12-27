@@ -16,10 +16,10 @@ export function ProductCard({ p, priority = false, showRating = false, className
   const soldOut = p.stock <= 0;
   return (
     <article className={cn('group/card relative', className)}>
-      <div className="relative aspect-[4/5] overflow-hidden bg-ivory-200">
+      <div className="relative aspect-[3/4] overflow-hidden bg-ivory-100">
         <Link href={`/product/${p.slug}`} className="absolute inset-0 z-[1]" aria-label={p.name}>
-          <Img src={p.image} alt={p.name} priority={priority} sizes={sizes} className="transition-transform duration-[900ms] ease-out group-hover/card:scale-[1.06]" />
-          {p.image2 && <Img src={p.image2} alt="" sizes={sizes} className="opacity-0 transition-all duration-700 group-hover/card:scale-[1.04] group-hover/card:opacity-100" />}
+          <Img src={p.image} alt={p.name} priority={priority} sizes={sizes} className="object-contain" />
+          {p.image2 && <Img src={p.image2} alt="" sizes={sizes} className="bg-ivory-100 object-contain opacity-0 transition-opacity duration-700 group-hover/card:opacity-100" />}
         </Link>
         <div className="pointer-events-none absolute left-2.5 top-2.5 z-[2] flex flex-col gap-1.5">
           {soldOut ? <span className="bg-ink px-2 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-ivory">Sold out</span>
@@ -54,7 +54,7 @@ export function ProductCard({ p, priority = false, showRating = false, className
 
 export function ProductGrid({ products, className, showRating }: { products: ProductCardData[]; className?: string; showRating?: boolean }) {
   return (
-    <div className={cn('grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4', className)}>
+    <div className={cn('mx-auto grid w-full max-w-[1480px] grid-cols-[repeat(2,minmax(0,1fr))] gap-x-3 gap-y-9 sm:grid-cols-[repeat(3,minmax(0,1fr))] md:gap-x-5 lg:grid-cols-[repeat(4,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))]', className)}>
       {products.map((p, i) => <ProductCard key={p.id} p={p} priority={i < 4} showRating={showRating} />)}
     </div>
   );

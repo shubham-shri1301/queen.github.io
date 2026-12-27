@@ -8,6 +8,7 @@ import { Stars } from '@/components/ui/Stars';
 import type { ProductCardData } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { QtyStepper } from './QtyStepper';
+import { ProductShareButton } from './ProductShareButton';
 
 export function ProductInfo({ p, category, details }: { p: ProductCardData; category: string | null; details: [string, string][] }) {
   const cart = useCart();
@@ -39,6 +40,7 @@ export function ProductInfo({ p, category, details }: { p: ProductCardData; cate
 
       <div className="mt-5 flex items-center gap-3">
         <QtyStepper value={qty} max={Math.max(p.stock, 1)} onChange={setQty} />
+        <ProductShareButton name={p.name} price={p.price} image={p.image} />
         <button type="button" onClick={() => wish.toggle(p)} aria-pressed={liked} aria-label={liked ? 'Remove from wishlist' : 'Save to wishlist'} className="flex h-[46px] w-[46px] items-center justify-center border border-gold/50 bg-white transition hover:border-gold-600">
           <Heart size={19} strokeWidth={1.5} className={cn(liked && 'fill-danger text-danger')} />
         </button>

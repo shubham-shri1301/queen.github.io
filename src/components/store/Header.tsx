@@ -80,7 +80,7 @@ export function Header({ settings, categories }: { settings: StoreSettings; cate
         {/* w-max + min-w-full: centred when it fits, scrolls sideways (never wraps to a 2nd line) when category names are long */}
         <ul className="container-x mx-auto flex w-max min-w-full items-center justify-center gap-6 xl:gap-9">
           {categories.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} className="min-w-0">
               <Link href={`/category/${c.slug}`} className={cn('block whitespace-nowrap py-3 text-[11.5px] uppercase tracking-[0.18em] text-ink-500 transition hover:text-gold-700', path === `/category/${c.slug}` && 'text-gold-700')}>{c.name}</Link>
             </li>
           ))}
@@ -117,12 +117,12 @@ function MobileMenu({ categories }: { categories: Category[] }) {
           {NAV.map((n) => <li key={n.href}><Link href={n.href} onClick={close} className="flex min-h-[48px] items-center justify-between px-5 text-[13px] font-medium uppercase tracking-[0.2em] text-ink">{n.label}<ChevronRight size={16} className="text-gold-600" /></Link></li>)}
         </ul>
         <p className="px-5 pb-1 pt-6 text-[11px] uppercase tracking-luxe text-gold-600">Shop by category</p>
-        <ul className="grid grid-cols-2 gap-3 p-4">
+        <ul className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-2 p-3">
           {categories.map((c) => (
-            <li key={c.id}>
-              <Link href={`/category/${c.slug}`} onClick={close} className="flex items-center gap-3 border border-gold/25 bg-white p-2">
-                <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-full bg-ivory-200"><Img src={c.image_url} alt="" sizes="44px" /></span>
-                <span className="text-[11.5px] uppercase leading-tight tracking-wider text-ink">{c.name}</span>
+            <li key={c.id} className="min-w-0">
+              <Link href={`/category/${c.slug}`} onClick={close} className="flex min-w-0 flex-col items-center gap-1.5 border border-gold/25 bg-white p-2 text-center">
+                <span className="relative block h-9 w-9 shrink-0 overflow-hidden rounded-full bg-ivory-200"><Img src={c.image_url} alt="" sizes="36px" /></span>
+                <span className="min-w-0 max-w-full text-[10px] uppercase leading-tight tracking-[0.08em] text-ink">{c.name}</span>
               </Link>
             </li>
           ))}

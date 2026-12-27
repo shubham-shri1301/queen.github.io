@@ -6,7 +6,7 @@ const MAX_DIM = 2200;
 
 export const isVideoFile = (f: File) => f.type.startsWith('video/');
 
-/** Resize (max 2200px) and re-encode to WebP in the browser. SVG / GIF / video pass through untouched. */
+/** Resize proportionally (max 2200px) and re-encode to WebP in the browser. No crop is applied. SVG / GIF / video pass through untouched. */
 export async function compressImage(file: File): Promise<{ blob: Blob; width: number | null; height: number | null; ext: string }> {
   const ext0 = (file.name.split('.').pop() || 'bin').toLowerCase();
   if (file.type.startsWith('video/') || file.type === 'image/svg+xml' || file.type === 'image/gif' || !file.type.startsWith('image/')) {

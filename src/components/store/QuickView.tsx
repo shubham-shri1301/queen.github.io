@@ -20,7 +20,7 @@ export function QuickView() {
     <Overlay open={!!p} onClose={close} title="Quick view" hideHeader widthClass="max-w-3xl">
       {p && (
         <div className="grid md:grid-cols-2">
-          <div className="relative aspect-[4/5] bg-ivory-200 md:aspect-auto md:min-h-[460px]"><Img src={p.image} alt={p.name} sizes="(min-width:768px) 380px, 100vw" /></div>
+          <div className="relative aspect-[3/4] bg-ivory-100 md:aspect-[3/4]"><Img src={p.image} alt={p.name} sizes="(min-width:768px) 380px, 100vw" className="object-contain" /></div>
           <div className="flex flex-col p-6 md:p-8">
             <button onClick={close} className="mb-2 self-end text-xs uppercase tracking-[0.16em] text-ink-500 hover:text-ink" aria-label="Close quick view">Close ✕</button>
             {p.category && <p className="text-[11px] uppercase tracking-luxe text-gold-600">{p.category}</p>}

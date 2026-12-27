@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return {
     title, description, keywords: p.seo_keywords || p.tags.join(', ') || undefined,
     alternates: { canonical: `/product/${p.slug}` },
-    openGraph: { type: 'website', title, description, url: absUrl(`/product/${p.slug}`), images: img ? [{ url: absUrl(img) }] : undefined },
+    openGraph: { type: 'website', siteName: 'Queen Jewellery', title, description, url: absUrl(`/product/${p.slug}`), images: img ? [{ url: absUrl(img), alt: p.name }] : undefined },
     twitter: { card: 'summary_large_image', title, description, images: img ? [absUrl(img)] : undefined },
   };
 }
@@ -59,7 +59,7 @@ export default async function ProductPage({ params }: P) {
           <ChevronRight size={12} /><span className="text-ink">{product.name}</span>
         </nav>
         <div className="grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
-          <ProductGallery media={media} name={product.name} />
+          <ProductGallery media={media} name={product.name} price={Number(product.price)} />
           <div className="lg:sticky lg:top-28 lg:self-start">
             <ProductInfo p={card} category={product.categories?.name ?? null} details={details} />
             <div className="mt-10">

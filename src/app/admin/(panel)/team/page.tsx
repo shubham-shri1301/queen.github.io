@@ -8,6 +8,7 @@ import { AdminEmpty, AdminError, Badge, ConfirmDialog, Field, PageHeader, Spinne
 import { RoleGuard, SUPER } from '@/components/admin/RoleGuard';
 import { useLoad } from '@/components/admin/hooks';
 import { useToast } from '@/components/admin/AdminToast';
+import { addTeamMember, changeTeamRole, removeTeamMember } from '@/app/admin/actions/team';
 
 type Member = { user_id: string; role: AdminRole; created_at: string; email: string | null; full_name: string | null };
 const ROLES: { id: AdminRole; label: string; hint: string }[] = [
@@ -41,24 +42,20 @@ function Inner() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return toast('Enter a valid email', 'error');
     setAdding(true);
     try {
-      const { data: prof, error } = await sb.from('profiles').select('id').ilike('email', em).maybeSingle();
-      if (error) throw error;
-      if (!prof) throw new Error('No customer account with that email. Ask them to register on the store first.');
-      if (members.some((m) => m.user_id === prof.id)) throw new Error('This person is already on the team.');
-      const { error: e2 } = await sb.from('admin_users').insert({ user_id: prof.id, role });
-      if (e2) throw e2;
-      toast('Team member added'); setEmail(''); reload();
+      const result = await addTeamMember(em, role);
+      if (!result.ok) throw new Error(result.error);
+      toast(result.invited ? 'Invitation sent; access activates after email verification.' : 'Team member added'); setEmail(''); reload();
     } catch (e) { toast(errMsg(e), 'error'); } finally { setAdding(false); }
   }
   async function change(m: Member, r: AdminRole) {
     if (m.role === 'super_admin' && r !== 'super_admin' && supers <= 1) return toast('There must be at least one Super Admin', 'error');
-    const { error } = await sb.from('admin_users').update({ role: r }).eq('user_id', m.user_id);
-    if (error) return toast(error.message, 'error'); toast('Role updated'); reload();
+    const result = await changeTeamRole(m.user_id, r);
+    if (!result.ok) return toast(result.error, 'error'); toast('Role updated'); reload();
   }
   async function remove() {
     if (!del) return;
-    const { error } = await sb.from('admin_users').delete().eq('user_id', del.user_id);
-    if (error) return toast(error.message, 'error'); toast('Access removed'); setDel(null); reload();
+    const result = await removeTeamMember(del.user_id);
+    if (!result.ok) return toast(result.error, 'error'); toast('Access removed'); setDel(null); reload();
   }
   const blocked = (m: Member) => m.user_id === data?.me || (m.role === 'super_admin' && supers <= 1);
 
@@ -67,7 +64,7 @@ function Inner() {
       <PageHeader title="Team & roles" subtitle="Control who can sign in to this dashboard and what they can do." />
       <section className="a-card mb-5 p-5">
         <h2 className="mb-1 font-serif text-xl">Add a team member</h2>
-        <p className="mb-4 flex gap-2 text-sm text-ink-500"><Info size={16} className="mt-0.5 shrink-0 text-gold-700" />The person must first create a normal customer account on the store with their email. Then add them here.</p>
+        <p className="mb-4 flex gap-2 text-sm text-ink-500"><Info size={16} className="mt-0.5 shrink-0 text-gold-700" />Registered customers are matched by their account email. New addresses receive an invitation and get access after verifying their email.</p>
         <form className="grid gap-3 sm:grid-cols-[1fr_220px_auto]" noValidate onSubmit={(e) => { e.preventDefault(); add(); }}>
           <Field label="Email"><input className="a-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" /></Field>
           <Field label="Role"><select className="a-input" value={role} onChange={(e) => setRole(e.target.value as AdminRole)}>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></Field>

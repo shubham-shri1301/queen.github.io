@@ -192,7 +192,7 @@ export function ProductForm({ product }: { product?: Product }) {
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                 {media.map((m, i) => (
                   <li key={m.key} {...reorder.props(i)} className={`group relative cursor-grab overflow-hidden rounded-md border bg-white ${reorder.dragging === i ? 'opacity-40' : 'border-ink/10'}`}>
-                    <div className="aspect-square">{m.type === 'video' || isVideoUrl(m.url) ? <video src={m.url} muted className="h-full w-full object-cover" /> : <ImgThumb src={m.url} className="h-full w-full" />}</div>
+                    <div className="aspect-[3/4] bg-ivory-100">{m.type === 'video' || isVideoUrl(m.url) ? <video src={m.url} muted className="h-full w-full object-contain" /> : <ImgThumb src={m.url} className="h-full w-full bg-ivory-100 object-contain" />}</div>
                     {i === 0 && <span className="absolute left-1.5 top-1.5 rounded bg-ink px-1.5 py-0.5 text-[10px] text-ivory">Main</span>}
                     {m.type === 'video' && <span className="absolute left-1.5 bottom-9 flex items-center gap-1 rounded bg-ink/80 px-1.5 py-0.5 text-[10px] text-ivory"><Film size={10} />Video</span>}
                     {m.file && <span className="absolute right-1.5 top-1.5 rounded bg-gold px-1.5 py-0.5 text-[10px] text-ink">Unsaved</span>}
@@ -212,7 +212,7 @@ export function ProductForm({ product }: { product?: Product }) {
               <button type="button" className="a-btn" onClick={() => vidRef.current?.click()}><Film size={15} />Upload video</button>
               <button type="button" className="a-btn" onClick={() => setPick(true)}><Library size={15} />Choose from library</button>
             </div>
-            <p className="text-xs text-ink-400">Drag tiles to reorder. Uploads are compressed to WebP automatically and are stored when you save.</p>
+            <p className="text-xs text-ink-400">Recommended size: 1200 x 1600 px (3:4). Images keep their original proportions. Drag tiles to reorder. Uploads are compressed to WebP automatically and are stored when you save.</p>
             <MediaPicker open={pick} onClose={() => setPick(false)} multiple kind="any" folder="products"
               onSelect={(urls, items) => setMedia((m) => [...m, ...urls.map((url, i) => ({ key: `lib-${Date.now()}-${i}`, url, type: (items[i]?.media_type ?? 'image') as 'image' | 'video' }))])} />
           </section>
