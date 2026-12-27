@@ -2,9 +2,9 @@
 import { ChevronLeft, ChevronRight, Expand, Play, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Img } from '@/components/ui/Img';
 import { cn } from '@/lib/utils';
 import { ProductShareButton } from './ProductShareButton';
+import { ResponsiveProductImage } from './ResponsiveProductImage';
 
 type M = { url: string; type: 'image' | 'video' };
 
@@ -31,7 +31,7 @@ export function ProductGallery({ media, name, price }: { media: M[]; name: strin
 
   const slide = (m: M, idx: number, big = false) => m.type === 'video'
     ? <video src={m.url} controls playsInline preload="metadata" className="h-full w-full bg-ivory-100 object-contain" aria-label={`${name} video`} />
-    : <Img src={m.url} alt={`${name} — view ${idx + 1}`} priority={idx === 0} sizes={big ? '100vw' : '(min-width:1024px) 24vw, 100vw'} quality={big ? 90 : 80} className="object-contain" />;
+    : <ResponsiveProductImage src={m.url} alt={`${name} — view ${idx + 1}`} priority={idx === 0} sizes={big ? '100vw' : '(min-width:1024px) 24vw, 100vw'} quality={big ? 90 : 80} />;
 
   return (
     <div className="mx-auto w-full min-w-0">
@@ -73,7 +73,6 @@ export function ProductGallery({ media, name, price }: { media: M[]; name: strin
         </div>,
         document.body,
         )}
-      </div>
     </div>
   );
 }

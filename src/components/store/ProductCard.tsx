@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { Eye, Heart, ShoppingBag } from 'lucide-react';
 import { useCart, useUI, useWishlist } from '@/components/providers/StoreProvider';
-import { Img } from '@/components/ui/Img';
+import { ResponsiveProductImage } from './ResponsiveProductImage';
 import { Price } from '@/components/ui/Price';
 import { Stars } from '@/components/ui/Stars';
 import type { ProductCardData } from '@/lib/types';
@@ -18,8 +18,8 @@ export function ProductCard({ p, priority = false, showRating = false, className
     <article className={cn('group/card relative', className)}>
       <div className="relative aspect-square overflow-hidden bg-ivory-100">
         <Link href={`/product/${p.slug}`} className="absolute inset-0 z-[1]" aria-label={p.name}>
-          <Img src={p.image} alt={p.name} priority={priority} sizes={sizes} className="object-contain" />
-          {p.image2 && <Img src={p.image2} alt="" sizes={sizes} className="bg-ivory-100 object-contain opacity-0 transition-opacity duration-700 group-hover/card:opacity-100" />}
+          <ResponsiveProductImage src={p.image} alt={p.name} priority={priority} sizes={sizes} />
+          {p.image2 && <span className="absolute inset-0 opacity-0 transition-opacity duration-700 group-hover/card:opacity-100"><ResponsiveProductImage src={p.image2} alt="" sizes={sizes} /></span>}
         </Link>
         <div className="pointer-events-none absolute left-2.5 top-2.5 z-[2] flex flex-col gap-1.5">
           {soldOut ? <span className="bg-ink px-2 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-ivory">Sold out</span>
