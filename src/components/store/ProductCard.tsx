@@ -16,7 +16,7 @@ export function ProductCard({ p, priority = false, showRating = false, className
   const soldOut = p.stock <= 0;
   return (
     <article className={cn('group/card relative', className)}>
-      <div className="relative aspect-[3/4] overflow-hidden bg-ivory-100">
+      <div className="relative aspect-square overflow-hidden bg-ivory-100">
         <Link href={`/product/${p.slug}`} className="absolute inset-0 z-[1]" aria-label={p.name}>
           <Img src={p.image} alt={p.name} priority={priority} sizes={sizes} className="object-contain" />
           {p.image2 && <Img src={p.image2} alt="" sizes={sizes} className="bg-ivory-100 object-contain opacity-0 transition-opacity duration-700 group-hover/card:opacity-100" />}
