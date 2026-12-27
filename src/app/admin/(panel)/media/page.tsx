@@ -105,7 +105,7 @@ function Inner() {
         className={`mb-4 flex flex-col items-center gap-1 rounded-md border-2 border-dashed px-4 py-6 text-center text-sm transition ${drag ? 'border-gold-600 bg-gold/10' : 'border-ink/15 text-ink-500'}`}>
         <ImagePlus className="text-gold-600" size={24} />
         {busy ? <span>Uploading {busy.done}/{busy.total}…</span> : <span>Drag & drop images or videos here{folder ? <> (saved to <strong>{folder}</strong>)</> : ''}</span>}
-        <span className="text-xs text-ink-400">Recommended size: 1200 x 1600 px (3:4)</span>
+        <span className="text-xs text-ink-400">Recommended size: 1200 x 1200 px (1:1)</span>
       </div>
 
       <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_200px]">
